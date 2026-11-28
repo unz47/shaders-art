@@ -18,3 +18,6 @@ CLAUDE.md
 # CDK のルックアップの結果(AWS のアカウント ID とホストゾーンの ID が入る)。公開リポジトリなのでコミットしない。
 # デプロイのジョブはそのつど引き直す
 infra/cdk.context.json
+
+# 週 1 回の X の投稿で作る GIF と文面(scripts/x-weekly/render.mjs)
+/x-weekly-out/

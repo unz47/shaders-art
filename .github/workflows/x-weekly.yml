@@ -1,0 +1,117 @@
+# 毎週日曜の 21 時(日本時間)に、運営の作品を 1 本、GIF つきで X に投稿する。
+# 出す作品は、運営の公開作品を古い順に 1 週 1 本ずつ回す(scripts/x-weekly/lib.mjs の pickWork)。
+# リンクには utm_source=x-auto を付け、手で書く投稿(x)と分けて数える。
+#
+# ジョブを 2 つに分けている:
+#   render … 作品を選び、GIF と文面を作る。pnpm install した依存が動くので、X の鍵を持たせない
+#   post   … render の成果物を受け取って投稿する。Node に入っているものだけで動き、依存を入れない
+#
+# リポジトリの Secrets(Settings → Secrets and variables → Actions → Secrets)に入れておくもの
+# (X の Developer Portal で、読み書きの権限を付けたアプリから発行する):
+#   X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_TOKEN_SECRET
+# 料金: リンクつきの投稿は 1 本 $0.20(2026-11)。前払いのクレジットから引かれる。
+#
+# 手で動かすとき(Actions → X weekly → Run workflow)は、既定で試しの実行になる。
+# GIF と文面は成果物(x-weekly)に残るので、投稿の前に中身を見られる。
+name: X weekly
+
+on:
+  schedule:
+    # 日曜 12:00 UTC = 日曜 21:00 日本時間。GitHub の都合で数十分遅れることがある
+    - cron: "0 12 * * 0"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 試しの実行(X には投稿しない)
+        type: boolean
+        default: true
+      slug:
+        description: 今週の作品の代わりに出す作品の slug(空なら順番どおり)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+# 同じ週に 2 本出さない
+concurrency:
+  group: x-weekly
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: shaders-art
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: shaders-art
+          persist-credentials: false
+
+      - uses: actions/checkout@v4
+        with:
+          repository: unz47/design-system
+          path: design-system
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: shaders-art/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: shaders-art/.nvmrc
+          cache: pnpm
+          cache-dependency-path: shaders-art/pnpm-lock.yaml
+
+      - name: design-system の依存を入れる
+        run: pnpm install --frozen-lockfile
+        working-directory: design-system
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Chromium を入れる
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: GIF と文面を作る
+        env:
+          SLUG: ${{ inputs.slug }}
+        run: node scripts/x-weekly/render.mjs --out x-weekly-out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: x-weekly
+          path: shaders-art/x-weekly-out
+          retention-days: 30
+
+  post:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/x-weekly
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: x-weekly
+          path: x-weekly-out
+
+      - name: X に投稿する
+        env:
+          # 手で動かしたときは、dry_run を外したときだけ投稿する。毎週の実行は投稿する
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '' }}
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
+        run: node scripts/x-weekly/post.mjs x-weekly-out
