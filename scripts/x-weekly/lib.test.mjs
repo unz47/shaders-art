@@ -1,41 +1,31 @@
 import { describe, expect, it } from "vitest";
-import { buildPostText, candidates, japaneseSentences, oauthHeader, pickWork, X_MAX_LENGTH, xLength } from "./lib.mjs";
+import { buildPostText, japaneseSentences, oauthHeader, weeklyOrder, X_MAX_LENGTH, xLength } from "./lib.mjs";
 
-const work = (slug, createdAt, extra = {}) => ({ slug, createdAt, author: "tomoya", title: slug, description: "", ...extra });
+const work = (slug, _createdAt, extra = {}) => ({ slug, title: slug, description: "", ...extra });
 
-describe("candidates", () => {
-  it("運営の公開作品だけを古い順に並べる", () => {
-    const list = candidates(
-      [
-        work("b", "2026-11-24T00:00:00Z"),
-        work("guest", "2026-11-01T00:00:00Z", { author: "Anonymous" }),
-        work("hidden", "2026-11-02T00:00:00Z", { visibility: "private" }),
-        work("a", "2026-09-15"),
-      ],
-      "tomoya",
-    );
-    expect(list.map((w) => w.slug)).toEqual(["a", "b"]);
-  });
-});
-
-describe("pickWork", () => {
-  const list = [work("a", "1"), work("b", "2"), work("c", "3")];
+describe("weeklyOrder", () => {
+  const queue = ["a", "b", "c"];
   // 日曜 21 時(日本時間)= 日曜 12 時(UTC)
-  const sunday = (day) => new Date(Date.UTC(2026, 11, day, 12));
+  const sunday = (month, day) => new Date(Date.UTC(2026, month, day, 12));
 
   it("最初の週は先頭、1 週ごとに次へ進み、最後まで行ったら戻る", () => {
-    expect(pickWork(list, sunday(6)).slug).toBe("a");
-    expect(pickWork(list, sunday(13)).slug).toBe("b");
-    expect(pickWork(list, sunday(20)).slug).toBe("c");
-    expect(pickWork(list, sunday(27)).slug).toBe("a");
+    expect(weeklyOrder(queue, sunday(11, 6))).toEqual(["a", "b", "c"]);
+    expect(weeklyOrder(queue, sunday(11, 13))).toEqual(["b", "c", "a"]);
+    expect(weeklyOrder(queue, sunday(11, 20))).toEqual(["c", "a", "b"]);
+    expect(weeklyOrder(queue, sunday(11, 27))).toEqual(["a", "b", "c"]);
   });
 
   it("実行が遅れても同じ週のうちは同じ作品", () => {
-    expect(pickWork(list, new Date(Date.UTC(2026, 11, 13, 14, 30))).slug).toBe("b");
+    expect(weeklyOrder(queue, new Date(Date.UTC(2026, 11, 13, 23, 30)))[0]).toBe("b");
   });
 
-  it("最初の週より前でも落ちない", () => {
-    expect(pickWork(list, sunday(1)).slug).toBe("c");
+  it("最初の週より前は投稿しない", () => {
+    expect(weeklyOrder(queue, sunday(10, 29))).toBeNull();
+  });
+
+  it("末尾に足しても、一巡するまでの割り当ては変わらない", () => {
+    expect(weeklyOrder([...queue, "d"], sunday(11, 13))[0]).toBe("b");
+    expect(weeklyOrder([...queue, "d"], sunday(11, 27))[0]).toBe("d");
   });
 });
 

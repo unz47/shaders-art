@@ -1,5 +1,7 @@
 # 毎週日曜の 21 時(日本時間)に、運営の作品を 1 本、GIF つきで X に投稿する。
-# 出す作品は、運営の公開作品を古い順に 1 週 1 本ずつ回す(scripts/x-weekly/lib.mjs の pickWork)。
+# 出す作品は scripts/x-weekly/queue.json の許可リストの順に 1 週 1 本ずつ回す(lib.mjs の weeklyOrder)。
+# 作者名は投稿する人が自由に書けるので、それでは選ばない。新しい作品を出したいときは queue.json の末尾に足す。
+# 最初の週は 2026-12-06。それより前は何も投稿しない。
 # リンクには utm_source=x-auto を付け、手で書く投稿(x)と分けて数える。
 #
 # ジョブを 2 つに分けている:
@@ -26,7 +28,7 @@ on:
         type: boolean
         default: true
       slug:
-        description: 今週の作品の代わりに出す作品の slug(空なら順番どおり)
+        description: 今週の作品の代わりに出す作品の slug(queue.json にあるものだけ。空なら順番どおり)
         type: string
         required: false
 
@@ -42,6 +44,9 @@ jobs:
   render:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      # 投稿するものを作ったときだけ true(最初の週より前は作らない)
+      ready: ${{ steps.render.outputs.ready }}
     defaults:
       run:
         working-directory: shaders-art
@@ -77,11 +82,13 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       - name: GIF と文面を作る
+        id: render
         env:
           SLUG: ${{ inputs.slug }}
         run: node scripts/x-weekly/render.mjs --out x-weekly-out
 
       - uses: actions/upload-artifact@v4
+        if: steps.render.outputs.ready == 'true'
         with:
           name: x-weekly
           path: shaders-art/x-weekly-out
@@ -89,6 +96,7 @@ jobs:
 
   post:
     needs: render
+    if: needs.render.outputs.ready == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

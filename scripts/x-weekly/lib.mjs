@@ -1,5 +1,5 @@
 // 週に 1 回の X の投稿(.github/workflows/x-weekly.yml)で使う、副作用のない部品。
-// どの作品を出すか、投稿の文面、X の文字数の数え方、OAuth の署名をここに置き、lib.test.mjs で確かめる。
+// 作品を出す順番、投稿の文面、X の文字数の数え方、OAuth の署名をここに置き、lib.test.mjs で確かめる。
 // post.mjs(X の鍵を持つジョブ)からも読むので、Node に入っているもの以外は import しない。
 import { createHmac } from "node:crypto";
 
@@ -17,21 +17,17 @@ export const X_MAX_LENGTH = 280;
 const X_URL_LENGTH = 23;
 
 /**
- * 出す候補を、古い順に並べる。運営(author)の公開作品だけにする。
- * 新しい作品は末尾に足されるので、並びが大きく入れ替わらない
+ * now の週に出す作品の slug を、出したい順に返す(先頭が今週の作品。消えていたら次を使う)。
+ * 出す作品は queue.json の許可リストだけにする。作者名は投稿する人が自由に書けるので、それでは選ばない。
+ * 最初の週から 1 週ごとに 1 つずつ進み、最後まで行ったら最初に戻る。最初の週より前は null(投稿しない)。
+ * 新しい作品は queue.json の末尾に足す。一巡するまでは、それより前の週の割り当ては変わらない
  */
-export function candidates(works, author) {
-  return works
-    .filter((w) => w.author === author && (w.visibility ?? "public") === "public")
-    .sort((a, b) => (a.createdAt === b.createdAt ? a.slug.localeCompare(b.slug) : a.createdAt < b.createdAt ? -1 : 1));
-}
-
-/** now の週に出す作品。最初の週から 1 週ごとに 1 つずつ進み、最後まで行ったら最初に戻る */
-export function pickWork(list, now) {
-  if (list.length === 0) throw new Error("投稿できる作品がありません");
+export function weeklyOrder(queue, now) {
+  if (queue.length === 0) throw new Error("queue.json に作品がありません");
   const week = Math.floor((now.getTime() - FIRST_WEEK) / WEEK_MS);
-  const index = ((week % list.length) + list.length) % list.length;
-  return list[index];
+  if (week < 0) return null;
+  const start = week % queue.length;
+  return [...queue.slice(start), ...queue.slice(0, start)];
 }
 
 /** X が数える文字数(twitter-text の v3 の重み)。URL は 23 として数える */

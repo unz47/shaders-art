@@ -1,22 +1,24 @@
 // 週に 1 回の X の投稿の、前半。今週の作品を選び、GIF と文面を作って <out>/ に置く。
 // 投稿(post.mjs)とは分けてあり、ここは X の鍵を持たない(依存のパッケージが動くのはこちらだけ)。
+// 出す作品は queue.json の順。最初の週(2026-12-06)より前は何も作らずに終わる。
 //
 //   node scripts/x-weekly/render.mjs [--slug <slug>] [--out <dir>]
 //
-// 環境変数: SLUG(--slug と同じ)、X_WEEKLY_AUTHOR(候補にする作者。既定は tomoya)、
+// 環境変数: SLUG(--slug と同じ。queue.json にある作品だけ)、
 //           CHROMIUM_PATH(手元で、Playwright が入れたものとは別の Chromium を使うとき)
-import { mkdir, writeFile } from "node:fs/promises";
+// GitHub Actions では、投稿するものを作ったときだけ出力 ready=true を立てる(post ジョブはそれを見て動く)。
+import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { chromium } from "playwright";
 import { build } from "vite";
-import { buildPostText, candidates, pickWork, SITE, workUrl } from "./lib.mjs";
+import { buildPostText, SITE, weeklyOrder, workUrl } from "./lib.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const { values } = parseArgs({ options: { slug: { type: "string" }, out: { type: "string", default: "x-weekly-out" } } });
 const slug = values.slug || process.env.SLUG || "";
-const author = process.env.X_WEEKLY_AUTHOR || "tomoya";
+const queue = JSON.parse(await readFile(path.join(here, "queue.json"), "utf8"));
 
 // X の GIF の上限は 15MB。大きすぎたら、小さく短くして作り直す
 const MAX_BYTES = 14 * 1024 * 1024;
@@ -27,15 +29,13 @@ const GIF_TRIES = [
 ];
 const FPS = 20;
 
-async function fetchPublicWorks() {
-  const works = [];
-  for (let page = 1; ; page++) {
-    const res = await fetch(`${SITE}/api/works?sort=new&page=${page}`);
-    if (!res.ok) throw new Error(`作品の一覧を読めませんでした(${res.status})`);
-    const body = await res.json();
-    works.push(...body.items);
-    if (page >= body.pageCount) return works;
-  }
+/** 公開されている作品を読む。消えた・非公開になった作品は null */
+async function fetchPublicWork(slug) {
+  const res = await fetch(`${SITE}/api/works/${encodeURIComponent(slug)}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`作品 ${slug} を読めませんでした(${res.status})`);
+  const work = await res.json();
+  return work.slug === slug && (work.visibility ?? "public") === "public" && work.source ? work : null;
 }
 
 async function bundleRenderer() {
@@ -80,11 +80,20 @@ async function renderGif(work, script) {
   }
 }
 
-const works = await fetchPublicWorks();
-const list = candidates(works, author);
-const work = slug ? works.find((w) => w.slug === slug) : pickWork(list, new Date());
-if (!work) throw new Error(`作品が見つかりません: ${slug}`);
-console.log(`今週の作品: ${work.title}(${work.slug})。候補 ${list.length} 本`);
+if (slug && !queue.includes(slug)) throw new Error(`${slug} は queue.json にないので投稿できません`);
+const order = slug ? [slug] : weeklyOrder(queue, new Date());
+if (!order) {
+  console.log("最初の週(2026-12-06)より前なので、投稿しません");
+  process.exit(0);
+}
+let work = null;
+for (const candidate of order) {
+  work = await fetchPublicWork(candidate);
+  if (work) break;
+  console.log(`${candidate} は公開されていないので、次の作品にします`);
+}
+if (!work) throw new Error("queue.json の作品が 1 つも公開されていません");
+console.log(`今週の作品: ${work.title}(${work.slug})`);
 
 const text = buildPostText(work);
 const gif = await renderGif(work, await bundleRenderer());
@@ -96,3 +105,4 @@ await writeFile(
   JSON.stringify({ slug: work.slug, title: work.title, url: workUrl(work.slug), text }, null, 2),
 );
 console.log(`\n--- 文面 ---\n${text}\n------------`);
+if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, "ready=true\n");
