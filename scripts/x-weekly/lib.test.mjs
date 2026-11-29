@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildPostText, japaneseSentences, oauthHeader, weeklyOrder, X_MAX_LENGTH, xLength } from "./lib.mjs";
 
-const work = (slug, _createdAt, extra = {}) => ({ slug, title: slug, description: "", ...extra });
+const work = (slug, extra = {}) => ({ slug, title: slug, description: "", ...extra });
 
 describe("weeklyOrder", () => {
   const queue = ["a", "b", "c"];
@@ -70,7 +70,7 @@ describe("oauthHeader", () => {
 describe("buildPostText", () => {
   it("題名・説明・URL が入り、上限に収まる", () => {
     const text = buildPostText(
-      work("neon-horizon", "1", { title: "Neon Horizon", description: "配信の背景向け。地平線に太陽が沈む。 / en" }),
+      work("neon-horizon", { title: "Neon Horizon", description: "配信の背景向け。地平線に太陽が沈む。 / en" }),
     );
     expect(text).toContain("「Neon Horizon」");
     expect(text).toContain("配信の背景向け。地平線に太陽が沈む。");
@@ -80,13 +80,13 @@ describe("buildPostText", () => {
 
   it("説明が長いときは、収まるところまで文を削る", () => {
     const long = Array.from({ length: 20 }, (_, i) => `とても長い説明の文がここに入る${i}。`).join("");
-    const text = buildPostText(work("x", "1", { title: "X", description: long }));
+    const text = buildPostText(work("x", { title: "X", description: long }));
     expect(xLength(text)).toBeLessThanOrEqual(X_MAX_LENGTH);
     expect(text).toContain("とても長い説明の文がここに入る0。");
     expect(text).not.toContain("とても長い説明の文がここに入る19。");
   });
 
   it("説明がなくても組み立てられる", () => {
-    expect(buildPostText(work("x", "1", { title: "X" }))).toMatch(/^今週の作品は「X」です。\n\nコード/);
+    expect(buildPostText(work("x", { title: "X" }))).toMatch(/^今週の作品は「X」です。\n\nコード/);
   });
 });

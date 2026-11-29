@@ -35,7 +35,8 @@ on:
 permissions:
   contents: read
 
-# 同じ週に 2 本出さない
+# 同時に 2 つ動かさない(順番待ちにするだけ)。同じ週に 2 本出ることは防がないので、
+# 毎週の実行のあとに dry_run を外して手で動かすと、その週は 2 本になる
 concurrency:
   group: x-weekly
   cancel-in-progress: false
