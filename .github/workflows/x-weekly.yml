@@ -43,7 +43,9 @@ concurrency:
 
 jobs:
   render:
-    runs-on: ubuntu-latest
+    # Playwright 1.56 は ubuntu-latest(26.04)の Chromium に対応していないので、24.04 に固定する。
+    # Playwright を上げて 26.04 に対応したら ubuntu-latest に戻してよい
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
       # 投稿するものを作ったときだけ true(最初の週より前は作らない)
