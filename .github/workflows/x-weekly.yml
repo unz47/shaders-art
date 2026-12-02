@@ -43,8 +43,9 @@ concurrency:
 
 jobs:
   render:
-    # Playwright 1.56 は ubuntu-latest(26.04)の Chromium に対応していないので、24.04 に固定する。
-    # Playwright を上げて 26.04 に対応したら ubuntu-latest に戻してよい
+    # Chromium は Playwright で落とさず、ランナーに入っている Google Chrome を使う(下の CHROMIUM_PATH)。
+    # `playwright install` は ubuntu-latest(26.04)では未対応で止まり、24.04 でも展開の途中で固まった。
+    # Chrome が入っていることが確かな 24.04 に固定する
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
@@ -81,13 +82,11 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Chromium を入れる
-        run: pnpm exec playwright install --with-deps chromium
-
       - name: GIF と文面を作る
         id: render
         env:
           SLUG: ${{ inputs.slug }}
+          CHROMIUM_PATH: /usr/bin/google-chrome
         run: node scripts/x-weekly/render.mjs --out x-weekly-out
 
       - uses: actions/upload-artifact@v4
