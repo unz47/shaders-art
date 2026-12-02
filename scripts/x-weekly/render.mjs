@@ -5,7 +5,8 @@
 //   node scripts/x-weekly/render.mjs [--slug <slug>] [--out <dir>]
 //
 // 環境変数: SLUG(--slug と同じ。queue.json にある作品だけ)、
-//           CHROMIUM_PATH(手元で、Playwright が入れたものとは別の Chromium を使うとき)
+//           CHROMIUM_PATH(使う Chrome / Chromium の場所。GitHub Actions ではランナーの /usr/bin/google-chrome。
+//                         Playwright の版が想定する Chromium とは版が違うので、ランナーの更新で合わなくなることがある)
 // GitHub Actions では、投稿するものを作ったときだけ出力 ready=true を立てる(post ジョブはそれを見て動く)。
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
