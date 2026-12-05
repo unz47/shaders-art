@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { FRAME_TIME_SAMPLE_INTERVAL_MS, measureGpuFrame, pushFrameTimeSample } from "@/lib/frameTime";
 import { buildFragmentShader, formatShaderLog, VERTEX_SHADER } from "@/lib/glsl";
 import { useI18n } from "@/lib/i18n/client";
 
@@ -83,6 +84,8 @@ export function ShaderEditorPreview({
 
     let errored = false;
     let errorMessage: string | null = null;
+    // 一度でも描いたか(最初に描くコマはコンパイルを含むので、Frame time はその次から測る)
+    let compiled = false;
     // 実際のGLSLコンパイラのエラーログを使う。行番号は、前に足した行(uniform の宣言など)を除いた
     // 作品のコードの中での行番号に直す(コード欄の行番号と合うように)
     renderer.debug.onShaderError = (gl, _program, glVertexShader, glFragmentShader) => {
@@ -120,7 +123,10 @@ export function ShaderEditorPreview({
       uniforms.resolution.value.set(w, h);
       // サイズを変えると canvas の中身が消える。次のフレームを待つと消えた状態が一瞬見えて
       // 点滅するので(Pre-publish checks の開閉アニメーション中など)、その場で描き直す
-      if (!errored) renderer.render(scene, camera);
+      if (!errored) {
+        renderer.render(scene, camera);
+        compiled = true;
+      }
     }
     resize();
     const ro = new ResizeObserver(resize);
@@ -150,6 +156,10 @@ export function ShaderEditorPreview({
     let fps = 0;
 
     let lastFrameTimeMs = 0;
+    // 描けるようになったらすぐ測る(0 のままだと、測る前に Frame time のチェックが通って見える)。
+    // 最初に描くコマ(resize() か tick)はコンパイルを含むので測らず、その次から測る
+    let frameTimeLast = -Infinity;
+    const frameTimeSamples: number[] = [];
 
     function tick(now: number) {
       raf = requestAnimationFrame(tick);
@@ -177,9 +187,16 @@ export function ShaderEditorPreview({
           fpsLast = now;
         }
 
-        const renderStart = performance.now();
-        renderer.render(scene, camera);
-        lastFrameTimeMs = performance.now() - renderStart;
+        // Frame time は GPU の描き終わりまで含めて測る(lib/frameTime)。待つコマは CPU が止まるので、
+        // 間を空けて 1 コマだけ測り、ほかのコマはふつうに描く
+        if (compiled && now - frameTimeLast > FRAME_TIME_SAMPLE_INTERVAL_MS) {
+          frameTimeLast = now;
+          const ms = measureGpuFrame(renderer.getContext(), () => renderer.render(scene, camera));
+          lastFrameTimeMs = pushFrameTimeSample(frameTimeSamples, ms);
+        } else {
+          renderer.render(scene, camera);
+          compiled = true;
+        }
       }
 
       if (now - statsLast > 100) {

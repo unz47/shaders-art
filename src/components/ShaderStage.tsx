@@ -111,6 +111,9 @@ export function ShaderStage({ source, bytes }: { source: string; bytes: number }
       material.dispose();
       quad.geometry.dispose();
       renderer.dispose();
+      // WebGL のコンテキストは GC まで残り、ブラウザが同時に持てる数(16 ほど)を食う。dispose() だけでは
+      // 手放されないので、すぐに手放す(手放さないと、一覧の静止画用に使い回している WebGL が先に捨てられる)
+      renderer.forceContextLoss();
       container.removeChild(renderer.domElement);
     };
   }, [source]);
