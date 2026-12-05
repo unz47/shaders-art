@@ -43,7 +43,10 @@ concurrency:
 
 jobs:
   render:
-    runs-on: ubuntu-latest
+    # Chromium は Playwright で落とさず、ランナーに入っている Google Chrome を使う(下の CHROMIUM_PATH)。
+    # `playwright install` は ubuntu-latest(26.04)では未対応で止まり、24.04 でも展開の途中で固まった。
+    # Chrome が入っていることが確かな 24.04 に固定する
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
       # 投稿するものを作ったときだけ true(最初の週より前は作らない)
@@ -79,13 +82,15 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Chromium を入れる
-        run: pnpm exec playwright install --with-deps chromium
+      # どの版の Chrome で描いたかをログに残す。ランナーから Chrome が消えたら、ここで分かりやすく落ちる
+      - name: Chrome の版
+        run: /usr/bin/google-chrome --version
 
       - name: GIF と文面を作る
         id: render
         env:
           SLUG: ${{ inputs.slug }}
+          CHROMIUM_PATH: /usr/bin/google-chrome
         run: node scripts/x-weekly/render.mjs --out x-weekly-out
 
       - uses: actions/upload-artifact@v4
