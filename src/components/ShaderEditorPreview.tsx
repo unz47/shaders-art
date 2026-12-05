@@ -25,6 +25,7 @@ export function ShaderEditorPreview({
   resetToken,
   onStats,
   speed = 1,
+  measureFrameTime = false,
 }: {
   source: string;
   playing: boolean;
@@ -33,6 +34,11 @@ export function ShaderEditorPreview({
   onStats: (stats: ShaderEditorStats) => void;
   /** 再生速度の倍率(配信背景の /stage で ?speed= から渡す) */
   speed?: number;
+  /**
+   * Frame time を GPU の描き終わりまで含めて測るか(/edit の Pre-publish checks だけが使う)。
+   * 測るコマは CPU が GPU を待つので、使わない画面(/stage、トップ、学習のページ)では測らない
+   */
+  measureFrameTime?: boolean;
 }) {
   const { t } = useI18n();
   // ログが空のときの文言。描画のエフェクトは source が変わったときだけやり直すので、言語は ref で渡す
@@ -189,7 +195,7 @@ export function ShaderEditorPreview({
 
         // Frame time は GPU の描き終わりまで含めて測る(lib/frameTime)。待つコマは CPU が止まるので、
         // 間を空けて 1 コマだけ測り、ほかのコマはふつうに描く
-        if (compiled && now - frameTimeLast > FRAME_TIME_SAMPLE_INTERVAL_MS) {
+        if (measureFrameTime && compiled && now - frameTimeLast > FRAME_TIME_SAMPLE_INTERVAL_MS) {
           frameTimeLast = now;
           const ms = measureGpuFrame(renderer.getContext(), () => renderer.render(scene, camera));
           lastFrameTimeMs = pushFrameTimeSample(frameTimeSamples, ms);
@@ -224,7 +230,7 @@ export function ShaderEditorPreview({
       renderer.forceContextLoss();
       container.removeChild(renderer.domElement);
     };
-  }, [source]);
+  }, [source, measureFrameTime]);
 
   return (
     <div className="relative h-full w-full">

@@ -873,6 +873,7 @@ export default function EditPage() {
               attention={0}
               resetToken={resetToken}
               onStats={handleStats}
+              measureFrameTime
             />
             {fullscreen.supported && (
               <button
