@@ -40,9 +40,10 @@ export const ja = {
     language: "言語",
   },
   home: {
-    heading: "shaders.art — フラグメントシェーダーの美術館",
-    intro: "GLSL のフラグメントシェーダーをブラウザで書いて、その場で動かし、ここに展示できます。",
-    learnLink: "はじめての人へ: 0 から学べる全 30 回の無料コース",
+    heading: "GLSL シェーダーをブラウザで書いて、動かして、展示する",
+    intro: "書いて試すだけなら、インストールもログインも要りません。はじめての人には、0 から学べる全 30 回の無料コースがあります。",
+    startCourse: "無料コースを始める",
+    openEditor: "エディタで書いてみる",
     todaysPick: "今日の 1 点",
     yourFavorites: (n: number) => `あなたのお気に入り · ${n}`,
     popular: "お気に入りの多い作品",
