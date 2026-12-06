@@ -99,14 +99,23 @@ export function HomePage({ initialHome }: { initialHome: HomeSelection<WorkSumma
       <Header />
       {/* スマホ幅は左右の余白を詰めて、作品を大きく見せる */}
       <main className="flex flex-1 flex-col gap-10 px-4 pt-6 sm:gap-14 sm:px-sp-xl sm:pt-8">
-        {/* サイトの一言と、学習コースへの入口。はじめて来た人が、何のサイトかと、どこから始めればよいかが分かるように */}
-        <div className="-mb-6 flex sm:-mb-8 flex-wrap items-baseline gap-x-sp-md gap-y-1">
-          <h1 className="sr-only">{t.home.heading}</h1>
-          <p className="text-sm text-text-secondary">{t.home.intro}</p>
-          <Link href="/learn" className="text-sm text-text-primary underline decoration-accent-default underline-offset-[3px] hover:text-accent-default">
-            {t.home.learnLink} →
-          </Link>
-        </div>
+        {/* サイトの一言と、次に押すもの 2 つ。はじめて来た人が、何のサイトかと、どこから始めればよいかが分かるように。
+            トップに着いた人の 3 分の 2 が 1 ページで帰っていた(2026-11-18〜12-06)ので、小さな 1 行の文字から見出しとボタンにした。
+            作品が 1 画面目に入るよう、見出し・説明・ボタンの 3 段に抑える */}
+        <section className="-mb-4 flex flex-col gap-sp-md sm:-mb-6">
+          <div className="flex max-w-3xl flex-col gap-2">
+            <h1 className="text-xl font-medium tracking-tight text-balance text-text-primary sm:text-2xl">{t.home.heading}</h1>
+            <p className="text-sm leading-6 text-pretty text-text-secondary">{t.home.intro}</p>
+          </div>
+          <div className="flex flex-wrap gap-sp-sm">
+            <Link href="/learn/first-shader" className={buttonVariants({ variant: "primary" })}>
+              {t.home.startCourse}
+            </Link>
+            <Link href="/edit" className={buttonVariants({ variant: "secondary" })}>
+              {t.home.openEditor}
+            </Link>
+          </div>
+        </section>
 
         {home === null && error === null && (
           <div aria-hidden="true" className="h-[536px] animate-pulse rounded-2xl bg-bg-raised" />
