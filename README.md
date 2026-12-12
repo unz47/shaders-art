@@ -180,6 +180,11 @@ issue #42 の設計。閲覧・編集・投稿・配信背景は無料のまま�
   契約の状態は、通知の中身ではなく毎回 Stripe から読み直して上書きする(通知の順番が前後しても最新になる)
 - 解約・支払い方法の変更・月払い ↔ 年払い・領収書は Stripe の顧客ポータル(`POST /api/billing/portal`)
 - 更新の支払いに失敗しても、Stripe が再試行している間(`past_due`)は Pro のまま。再試行が尽きると Stripe が解約する
+- 追加クレジットを全額返金したとき、またはチャージバックが来たときは、webhook がその購入のクレジットを取り消す(残りを 0 にする)。
+  一部だけの返金では取り消さないので、残りをどうするかは運営が決めて、DynamoDB の `billing#<ユーザー ID>` の行の `packs` を手で直す
+- 課金を利用者に見せるかは `isBillingEnabled`(`src/lib/billing/commerce.ts`)だけで決める。Stripe の鍵があり、テストモードの鍵か、
+  本番の鍵で問い合わせ先のメールが入っているときだけ true。false の間は、料金・表記・プランのページは 404、フッターとメニューのリンクも
+  サイトマップも出さず、AI は全員を無料のプランとして扱う(Claude も選べる)。課金が無かったときと同じ
 
 **ローカルで試す(テストモード)**
 
@@ -209,13 +214,15 @@ issue #42 の設計。閲覧・編集・投稿・配信背景は無料のまま�
 
 **本番で売る前に**
 
+0. 利用規約の有料プランの条(ブランチ `feat/billing-terms`)を専門家に確認してもらい、マージする。料金ページは規約の有料プランの条を指すので、規約より先に課金を出さない
 1. `src/lib/billing/commerce.ts` に問い合わせ先のメールアドレスを入れる(氏名・住所・電話番号は「請求があれば開示」で省略できる)。
    メールアドレスが入るまでは、本番の鍵(`sk_live_…`)では買うボタンが出ず、API も断る
 2. 利用規約(有料プランの条)と特定商取引法の表記を、専門家に確認してもらう
 3. 本番の鍵で `node scripts/stripe-setup.mts` を実行する
 4. ダッシュボードの「開発者 → Webhook」で宛先を作る。URL は `https://<サイト>/api/billing/webhook`、通知は
    `checkout.session.completed`・`checkout.session.async_payment_succeeded`・`customer.subscription.created`・
-   `customer.subscription.updated`・`customer.subscription.deleted`・`customer.subscription.paused`・`customer.subscription.resumed`
+   `customer.subscription.updated`・`customer.subscription.deleted`・`customer.subscription.paused`・`customer.subscription.resumed`・
+   `charge.refunded`・`charge.dispute.created`
 5. 鍵を SSM パラメータストアに入れる(SecureString。Lambda はここから読む。CloudFormation に鍵を残さないため CDK では作らない)
 
    ```sh
@@ -234,7 +241,7 @@ filter msg like /^billing-/
 ```
 
 `billing-checkout`(Checkout を作った)・`billing-subscription`(契約を写した。`status` 付き)・`billing-credits`(追加クレジットを足した)・
-`billing-webhook`・`billing-unknown-user`(誰のものか分からない契約。ダッシュボードで手で作ったものなど)。
+`billing-webhook`・`billing-credits-revoked`(返金・チャージバックでクレジットを取り消した)・`billing-unknown-user`(誰のものか分からない契約。ダッシュボードで手で作ったものなど)。
 追加クレジットが足りずに引けなかった分は `ai-credits-unpaid`。
 
 ## デプロイ

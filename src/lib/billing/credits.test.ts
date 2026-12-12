@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { type CreditPack, consumePacks, overflowCredits, packBalance, packExpiry, prunePacks, usablePacks } from "./credits";
+import {
+  type CreditPack,
+  consumePacks,
+  overflowCredits,
+  packBalance,
+  packExpiry,
+  prunePacks,
+  revokePack,
+  usablePacks,
+} from "./credits";
 
 const pack = (id: string, credits: number, used: number, expiresAt: string, purchasedAt = "2026-01-01T00:00:00.000Z"): CreditPack => ({
   id,
@@ -77,5 +86,26 @@ describe("prunePacks", () => {
   it("失効から 1 年たったものだけ外す", () => {
     const packs = [pack("keep", 500, 0, "2026-01-01T00:00:00.000Z"), pack("drop", 500, 0, "2025-10-01T00:00:00.000Z")];
     expect(prunePacks(packs, now).map((p) => p.id)).toEqual(["keep"]);
+  });
+});
+
+describe("revokePack", () => {
+  const at = new Date("2026-12-12T00:00:00Z");
+  const packs: CreditPack[] = [
+    { id: "cs_a", credits: 500, used: 120, purchasedAt: "2026-11-01T00:00:00Z", expiresAt: "2027-05-01T00:00:00Z" },
+    { id: "cs_b", credits: 500, used: 0, purchasedAt: "2026-12-01T00:00:00Z", expiresAt: "2027-06-01T00:00:00Z" },
+  ];
+
+  it("返金された購入の残りを 0 にし、ほかはそのまま", () => {
+    const revoked = revokePack(packs, "cs_a", at);
+    expect(revoked?.[0]).toMatchObject({ id: "cs_a", used: 500, revokedAt: at.toISOString() });
+    expect(revoked?.[1]).toEqual(packs[1]);
+    expect(packBalance(revoked ?? [], at)).toBe(500);
+  });
+
+  it("見つからない・取り消し済みなら何もしない", () => {
+    expect(revokePack(packs, "cs_x", at)).toBeNull();
+    const once = revokePack(packs, "cs_a", at) ?? [];
+    expect(revokePack(once, "cs_a", at)).toBeNull();
   });
 });

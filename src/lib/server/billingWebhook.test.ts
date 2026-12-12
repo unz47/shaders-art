@@ -7,8 +7,16 @@ const webhookSecret = "whsec_test_secret";
 const stripe = new Stripe("sk_test_dummy");
 const config = { stripe, webhookSecret, testMode: true };
 
-function deps(): WebhookDeps & { fulfill: ReturnType<typeof vi.fn>; sync: ReturnType<typeof vi.fn> } {
-  return { fulfill: vi.fn().mockResolvedValue("subscription"), sync: vi.fn().mockResolvedValue(true) };
+function deps(): WebhookDeps & {
+  fulfill: ReturnType<typeof vi.fn>;
+  sync: ReturnType<typeof vi.fn>;
+  revoke: ReturnType<typeof vi.fn>;
+} {
+  return {
+    fulfill: vi.fn().mockResolvedValue("subscription"),
+    sync: vi.fn().mockResolvedValue(true),
+    revoke: vi.fn().mockResolvedValue("revoked"),
+  };
 }
 
 async function signed(event: object) {
@@ -46,6 +54,39 @@ describe("handleStripeWebhook", () => {
     });
     expect((await handleStripeWebhook(config, payload, signature, d)).status).toBe(200);
     expect(d.sync).toHaveBeenCalledWith(config, "sub_123");
+  });
+
+  it("全額の返金とチャージバックは、その支払いの追加クレジットを取り消す。一部だけの返金は受け流す", async () => {
+    const d = deps();
+    const refunded = await signed({
+      id: "evt_4",
+      object: "event",
+      type: "charge.refunded",
+      data: { object: { id: "ch_1", object: "charge", refunded: true, payment_intent: "pi_1" } },
+    });
+    expect(await handleStripeWebhook(config, refunded.payload, refunded.signature, d)).toEqual({
+      status: 200,
+      handled: "charge.refunded",
+    });
+    expect(d.revoke).toHaveBeenCalledWith(config, "pi_1");
+
+    const dispute = await signed({
+      id: "evt_5",
+      object: "event",
+      type: "charge.dispute.created",
+      data: { object: { id: "dp_1", object: "dispute", payment_intent: "pi_2" } },
+    });
+    expect((await handleStripeWebhook(config, dispute.payload, dispute.signature, d)).status).toBe(200);
+    expect(d.revoke).toHaveBeenCalledWith(config, "pi_2");
+
+    const partial = await signed({
+      id: "evt_6",
+      object: "event",
+      type: "charge.refunded",
+      data: { object: { id: "ch_3", object: "charge", refunded: false, payment_intent: "pi_3" } },
+    });
+    expect(await handleStripeWebhook(config, partial.payload, partial.signature, d)).toEqual({ status: 200, handled: null });
+    expect(d.revoke).toHaveBeenCalledTimes(2);
   });
 
   it("署名が無い・違う・本文が書き換えられたものは 400 で断り、何もしない", async () => {

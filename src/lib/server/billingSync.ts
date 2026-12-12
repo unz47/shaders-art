@@ -2,7 +2,7 @@ import type Stripe from "stripe";
 import { packExpiry } from "../billing/credits";
 import { CREDIT_PACK, isCheckoutItem } from "../billing/plans";
 import type { SubscriptionRecord } from "../billing/subscription";
-import { addCreditPack, saveCustomerId, saveSubscription } from "./billing";
+import { addCreditPack, revokeCreditPack, saveCustomerId, saveSubscription } from "./billing";
 import type { StripeConfig } from "./stripe";
 
 // Stripe での購入・契約の変化を、課金の記録(lib/server/billing)に写す(issue #42)。
@@ -89,4 +89,25 @@ export async function fulfillCheckoutSession(
 
   if (customerId) await saveCustomerId(userId, customerId);
   return "ignored";
+}
+
+export type RevokeResult = "revoked" | "already" | "not-credits";
+
+/**
+ * 返金・チャージバックされた支払い(PaymentIntent)が追加クレジットの購入なら、そのクレジットを取り消す。
+ * どの購入かは、PaymentIntent から Checkout のセッションを引いて分かる(追加クレジットの ID はセッション ID)。
+ * Pro の契約の返金は、契約の通知(解約など)で写るので、ここでは扱わない
+ */
+export async function revokeCreditsForPayment(
+  config: StripeConfig,
+  paymentIntentId: string,
+  now = new Date(),
+): Promise<RevokeResult> {
+  const { data } = await config.stripe.checkout.sessions.list({ payment_intent: paymentIntentId, limit: 1 });
+  const session = data[0];
+  const userId = session?.client_reference_id ?? session?.metadata?.userId;
+  if (!session || session.mode !== "payment" || session.metadata?.item !== "credits-500" || !userId) return "not-credits";
+  const revoked = await revokeCreditPack(userId, session.id, now);
+  if (revoked) console.log(JSON.stringify({ msg: "billing-credits-revoked", user: userId, pack: session.id }));
+  return revoked ? "revoked" : "already";
 }

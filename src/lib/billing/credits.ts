@@ -15,6 +15,8 @@ export interface CreditPack {
   purchasedAt: string;
   /** 失効する時刻(ISO)。発行から 6 か月 */
   expiresAt: string;
+  /** 返金・チャージバックで取り消した時刻(ISO)。取り消したものは残りを 0 にする(revokePack) */
+  revokedAt?: string;
 }
 
 /** 買った時刻から、失効する時刻を決める(発行から 6 か月。月末の日付は翌月に繰り越さず、その月の末日にする) */
@@ -69,6 +71,16 @@ export function consumePacks(
     packs: packs.map((pack) => (used.has(pack.id) ? { ...pack, used: used.get(pack.id) ?? pack.used } : pack)),
     unpaid: remaining,
   };
+}
+
+/**
+ * 返金・チャージバックされた購入(Checkout のセッション ID)の追加クレジットを取り消す。残りを 0 にし、取り消した時刻を残す。
+ * 見つからない・取り消し済みなら null(何度来ても同じ結果になる)
+ */
+export function revokePack(packs: readonly CreditPack[], id: string, now: Date): CreditPack[] | null {
+  const target = packs.find((pack) => pack.id === id);
+  if (!target || target.revokedAt) return null;
+  return packs.map((pack) => (pack.id === id ? { ...pack, used: pack.credits, revokedAt: now.toISOString() } : pack));
 }
 
 /** 失効から 1 年たったものは記録から外す(行が大きくなりすぎないように)。返金や問い合わせに備えて 1 年は残す */

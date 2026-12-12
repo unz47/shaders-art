@@ -1,6 +1,6 @@
 import { GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
-import { type CreditPack, consumePacks, packBalance, prunePacks, usablePacks } from "../billing/credits";
+import { type CreditPack, consumePacks, packBalance, prunePacks, revokePack, usablePacks } from "../billing/credits";
 import type { BillingStatus, Plan } from "../billing/plans";
 import { isSubscriptionActive, shouldReplaceSubscription, type SubscriptionRecord } from "../billing/subscription";
 import { db, tableName } from "./db";
@@ -119,6 +119,17 @@ export async function addCreditPack(
     };
   });
   return added;
+}
+
+/** 返金・チャージバックされた購入(Checkout のセッション ID)の追加クレジットを取り消す。取り消したら true */
+export async function revokeCreditPack(userId: string, packId: string, now = new Date()): Promise<boolean> {
+  let revoked = false;
+  await updateBillingRecord(userId, (record) => {
+    const packs = revokePack(record.packs, packId, now);
+    revoked = packs !== null;
+    return packs ? { ...record, packs } : null;
+  });
+  return revoked;
 }
 
 /** 追加クレジットから引く。引けなかった量(残高を超えた分)を返す */
