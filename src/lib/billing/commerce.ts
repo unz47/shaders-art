@@ -30,3 +30,12 @@ export const COMMERCE_INFO: CommerceInfo = {
 export function canSellLive(info: CommerceInfo = COMMERCE_INFO): boolean {
   return info.email !== null && /^[^@\s]+@[^@\s]+$/.test(info.email);
 }
+
+/**
+ * 課金を利用者に見せてよいか(issue #42)。料金・特定商取引法の表記・プランのページ、フッターとメニューのリンク、
+ * サイトマップ、AI の Pro 限定のモデルと Pro の上限は、これが true のときだけ出す。false の間は課金が無かったときと同じ。
+ * true になるのは、Stripe の鍵があって、テストモードの鍵(ローカル)か、本番の鍵で特定商取引法の表記がそろったとき
+ */
+export function isBillingEnabled(stripe: { testMode: boolean } | null, info: CommerceInfo = COMMERCE_INFO): boolean {
+  return stripe !== null && (stripe.testMode || canSellLive(info));
+}

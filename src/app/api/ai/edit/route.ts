@@ -14,6 +14,7 @@ import {
 } from "@/lib/server/ai";
 import { countsTowardFreePool, getAiLimits, getAiUsage, recordAiCost, recordAiRequest } from "@/lib/server/aiUsage";
 import { getSession, isSameOriginRequest } from "@/lib/server/session";
+import { billingEnabled } from "@/lib/server/stripe";
 
 // POST /api/ai/edit(要ログイン)→ text/event-stream
 //   event: text  … 返答文の断片
@@ -24,7 +25,7 @@ import { getSession, isSameOriginRequest } from "@/lib/server/session";
 // 出てこないので、そのあいだも ping を送り続ける。
 // モデルから最初の反応が 10 秒来なければ「混み合っています」で諦める(lib/server/ai の FIRST_RESPONSE_TIMEOUT_MS)。
 // 1 人あたり・無料の人全体の上限と使用量の記録は lib/server/aiUsage(issue #43)。
-// Pro(issue #42)は上限が広く、Claude も選べる(lib/aiModels の requiresPro)。
+// Pro(issue #42)は上限が広く、Claude も選べる(lib/aiModels の requiresPro)。課金を出すまでは、全員これまでどおり。
 
 const KEEPALIVE_MS = 10_000;
 
@@ -58,10 +59,10 @@ export async function POST(request: NextRequest) {
   const now = new Date();
   let usage: AiUsageStatus;
   try {
-    usage = await getAiUsage(session, getAiLimits(), now);
-    // Claude は Pro だけ(運営は Pro と同じに扱われる)
+    usage = await getAiUsage(session, getAiLimits(), now, await billingEnabled());
+    // Claude は Pro だけ(運営は Pro と同じに扱われる)。課金を出していない間は、これまでどおり誰でも選べる
     const chosenModel = findAiModel(chosen);
-    if (chosenModel && requiresPro(chosenModel) && usage.plan !== "pro") {
+    if (usage.billing && chosenModel && requiresPro(chosenModel) && usage.plan !== "pro") {
       return NextResponse.json({ message: t.ai.proModelOnly, quota: "pro-model" }, { status: 403 });
     }
     const blocked = quotaBlock(usage);

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type Stripe from "stripe";
-import { canSellLive } from "@/lib/billing/commerce";
+import { isBillingEnabled } from "@/lib/billing/commerce";
 import { isCheckoutItem, PRICES } from "@/lib/billing/plans";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { getAiLimits } from "@/lib/server/aiUsage";
@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
   if (!session) return NextResponse.json({ message: t.api.loginNeeded }, { status: 401 });
   const config = await getStripeConfig();
   // 本番の鍵では、特定商取引法の表記がそろうまで売らない(lib/billing/commerce)
-  if (!config || (!config.testMode && !canSellLive())) {
+  if (!config || !isBillingEnabled(config)) {
     return NextResponse.json({ message: t.billing.notConfigured }, { status: 503 });
   }
 

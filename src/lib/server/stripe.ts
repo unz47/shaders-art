@@ -1,5 +1,6 @@
 import { GetParametersCommand, SSMClient } from "@aws-sdk/client-ssm";
 import Stripe from "stripe";
+import { isBillingEnabled } from "../billing/commerce";
 import { type CheckoutItem, PRICES } from "../billing/plans";
 
 // Stripe の設定(issue #42)。秘密鍵と webhook の署名の鍵は、
@@ -55,6 +56,11 @@ function toConfig(secretKey: string, webhookSecret: string | null): StripeConfig
   // API のバージョンは SDK に固定されたもの(stripe@23 なら 2026-09-30)。SDK を上げるときに合わせて確かめる
   const stripe = new Stripe(secretKey, { appInfo: { name: "shaders.art" }, maxNetworkRetries: 2 });
   return { stripe, webhookSecret, testMode: secretKey.startsWith("sk_test_") || secretKey.startsWith("rk_test_") };
+}
+
+/** 課金を利用者に見せてよいか(lib/billing/commerce の isBillingEnabled)。ページ・レイアウト・API で使う */
+export async function billingEnabled(): Promise<boolean> {
+  return isBillingEnabled(await getStripeConfig());
 }
 
 const PRICE_CACHE_MS = 10 * 60 * 1000;

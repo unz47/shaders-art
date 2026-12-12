@@ -101,7 +101,6 @@ export function saveSubscription(
   });
 }
 
-/** 追加クレジットを足す。同じ購入(Checkout のセッション ID)は 2 回足さない(webhook が何度来ても同じ結果になる) */
 /** 追加クレジットを足す。同じ決済(戻ってきたときの同期と webhook の両方から来る)は 1 回だけ足し、足したら true */
 export async function addCreditPack(
   userId: string,

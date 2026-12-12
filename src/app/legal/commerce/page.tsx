@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import Link from "@/components/Link";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { COMMERCE_INFO } from "@/lib/billing/commerce";
 import { CREDIT_PACK, formatJpy, PRICES } from "@/lib/billing/plans";
 import { getLocale } from "@/lib/i18n/server";
+import { billingEnabled } from "@/lib/server/stripe";
 import { pageMetadata } from "@/lib/site";
 
 // /legal/commerce … 特定商取引法に基づく表記(issue #42)。有料プランを売るので必須。
 // 日本の法律の表記なので日本語が正文。英語で見ている人には同じ内容の英訳を出す。
-// 運営者の情報は lib/billing/commerce(本番で売る前に埋める)。
+// 運営者の情報は lib/billing/commerce(本番で売る前に埋める)。埋まるまで(isBillingEnabled が false の間)は 404。
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
@@ -34,6 +36,7 @@ const ON_REQUEST = { ja: "請求があった場合は、遅滞なく開示しま
 const NOT_SET = { ja: "準備中", en: "Coming soon" };
 
 export default async function CommercePage() {
+  if (!(await billingEnabled())) notFound();
   const locale = await getLocale();
   const ja = locale === "ja";
   const info = COMMERCE_INFO;

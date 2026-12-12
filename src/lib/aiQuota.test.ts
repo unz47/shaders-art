@@ -44,6 +44,7 @@ describe("quotaBlock", () => {
     freePoolExhausted = false,
     packCredits = 0,
   ): AiUsageStatus => ({
+    billing: true,
     plan: "free",
     credits: { used: credits, limit: 40 },
     packCredits,
@@ -85,6 +86,7 @@ describe("quotaBlock", () => {
 
 describe("creditsAvailable", () => {
   const base: AiUsageStatus = {
+    billing: true,
     plan: "pro",
     credits: { used: 590, limit: 600 },
     packCredits: 0,

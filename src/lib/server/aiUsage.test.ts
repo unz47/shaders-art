@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countsTowardFreePool, getAiLimits, isFreePoolExhausted } from "./aiUsage";
+import { countsTowardFreePool, freePoolShare, getAiLimits, isFreePoolExhausted } from "./aiUsage";
 
 describe("getAiLimits", () => {
   it("環境変数が無ければ既定(月 40 クレジット・1 日 20 回)", () => {
@@ -47,10 +47,23 @@ describe("isFreePoolExhausted", () => {
 });
 
 describe("countsTowardFreePool", () => {
-  it("払っていない人(無料で追加クレジットも無い)の依頼だけ、無料の人全体の合計に数える", () => {
-    expect(countsTowardFreePool({ unlimited: false, plan: "free", packCredits: 0 })).toBe(true);
-    expect(countsTowardFreePool({ unlimited: false, plan: "free", packCredits: 10 })).toBe(false);
-    expect(countsTowardFreePool({ unlimited: false, plan: "pro", packCredits: 0 })).toBe(false);
-    expect(countsTowardFreePool({ unlimited: true, plan: "pro", packCredits: 0 })).toBe(false);
+  it("無料のプランの人の依頼を、無料の人全体の合計に数える(追加クレジットを持っていても)", () => {
+    expect(countsTowardFreePool({ unlimited: false, plan: "free" })).toBe(true);
+    expect(countsTowardFreePool({ unlimited: false, plan: "pro" })).toBe(false);
+    expect(countsTowardFreePool({ unlimited: true, plan: "free" })).toBe(false);
+  });
+});
+
+describe("freePoolShare", () => {
+  it("追加クレジットから引いた分だけ、全体の合計から外す", () => {
+    expect(freePoolShare(10, 0)).toBe(1);
+    expect(freePoolShare(10, 4)).toBeCloseTo(0.6);
+    expect(freePoolShare(10, 10)).toBe(0);
+  });
+
+  it("クレジットが 0 の依頼(原価だけ)は全部数える。範囲の外の値は 0〜1 に収める", () => {
+    expect(freePoolShare(0, 0)).toBe(1);
+    expect(freePoolShare(10, 15)).toBe(0);
+    expect(freePoolShare(10, -1)).toBe(1);
   });
 });

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getDictionary } from "@/lib/i18n/server";
 import { getAiLimits, getAiUsage } from "@/lib/server/aiUsage";
 import { getSession } from "@/lib/server/session";
+import { billingEnabled } from "@/lib/server/stripe";
 
 // GET /api/ai/usage(要ログイン)→ AiUsageStatus(lib/aiQuota)
 // 今月のクレジットと今日の依頼の回数、それぞれの上限。/edit の AI 欄が残りを出すのに使う。
@@ -13,5 +14,7 @@ export async function GET() {
   if (!session) {
     return NextResponse.json({ message: (await getDictionary()).api.loginNeeded }, { status: 401, headers: NO_STORE });
   }
-  return NextResponse.json(await getAiUsage(session, getAiLimits()), { headers: NO_STORE });
+  return NextResponse.json(await getAiUsage(session, getAiLimits(), new Date(), await billingEnabled()), {
+    headers: NO_STORE,
+  });
 }

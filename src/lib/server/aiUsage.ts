@@ -8,7 +8,7 @@ import {
 } from "../aiQuota";
 import { overflowCredits } from "../billing/credits";
 import { DEFAULT_PRO_DAILY_REQUESTS, DEFAULT_PRO_MONTHLY_CREDITS } from "../billing/plans";
-import { deductPackCredits, getViewerBilling } from "./billing";
+import { deductPackCredits, getViewerBilling, isOperator } from "./billing";
 import { db, tableName } from "./db";
 import type { Session } from "./session";
 
@@ -81,23 +81,36 @@ export function isFreePoolExhausted(costMicroUsd: number, budgetYen: number): bo
   return (costMicroUsd / 1_000_000) * JPY_PER_USD >= budgetYen;
 }
 
-export async function getAiUsage(session: Session, limits: AiLimits, now = new Date()): Promise<AiUsageStatus> {
+/**
+ * いまの使用量と上限。billingEnabled(lib/server/stripe)が false の間は課金の記録を読まず、
+ * 全員を無料のプランとして扱う(課金が無かったときと同じ上限になる)
+ */
+export async function getAiUsage(
+  session: Session,
+  limits: AiLimits,
+  now = new Date(),
+  billingOn = false,
+): Promise<AiUsageStatus> {
   const periods = usagePeriods(now);
   const [credits, requests, poolCost, billing] = await Promise.all([
     readCounter(usageKey(session.sub, periods.month), "credits"),
     readCounter(usageKey(session.sub, periods.day), "requests"),
     readCounter(usageKey(FREE_POOL, periods.month), "costMicroUsd"),
-    getViewerBilling(session, limits.unlimitedEmails, now),
+    billingOn
+      ? getViewerBilling(session, limits.unlimitedEmails, now)
+      : { plan: "free" as const, operator: isOperator(session, limits.unlimitedEmails), packCredits: 0 },
   ]);
   const unlimited = billing.operator;
   const pro = billing.plan === "pro";
   return {
+    billing: billingOn,
     plan: billing.plan,
     credits: { used: credits, limit: pro ? limits.proMonthlyCredits : limits.monthlyCredits },
     packCredits: billing.packCredits,
     requestsToday: { used: requests, limit: pro ? limits.proDailyRequests : limits.dailyRequests },
     unlimited,
-    // 無料の人全体の上限で止めるのは、払っていない人(Pro でも追加クレジットを持つのでもない人)だけ
+    // 無料の人全体の上限で止めるのは、払っていない人(Pro でも追加クレジットを持つのでもない人)だけ。
+    // 追加クレジットを持つ人は止めないが、今月の無料の枠の分は全体の合計に数える(recordAiCost)
     freePoolExhausted:
       !unlimited && !pro && billing.packCredits <= 0 && isFreePoolExhausted(poolCost, limits.freeMonthlyBudgetYen),
     monthResetsAt: periods.monthResetsAt,
@@ -105,9 +118,21 @@ export async function getAiUsage(session: Session, limits: AiLimits, now = new D
   };
 }
 
-/** 依頼の原価を、無料の人全体の合計に数えるか(払っていない人の依頼だけ数える) */
-export function countsTowardFreePool(status: Pick<AiUsageStatus, "unlimited" | "plan" | "packCredits">): boolean {
-  return !status.unlimited && status.plan === "free" && status.packCredits <= 0;
+/**
+ * 依頼を、無料の人全体の合計に数えるか(無料のプランの人の依頼)。追加クレジットを持っていても数える。
+ * 追加クレジットから引いた分は払った分なので、原価の合計からは外す(freePoolShare)
+ */
+export function countsTowardFreePool(status: Pick<AiUsageStatus, "unlimited" | "plan">): boolean {
+  return !status.unlimited && status.plan === "free";
+}
+
+/**
+ * 1 回の依頼のうち、無料の人全体の合計に数える割合(0〜1)。追加クレジットから引いた分(fromPacks)だけ外す。
+ * 今月の無料の枠の分と、追加クレジットが足りずに引けなかった分は、運営の負担なので数える
+ */
+export function freePoolShare(credits: number, fromPacks: number): number {
+  if (credits <= 0) return 1;
+  return Math.min(1, Math.max(0, (credits - fromPacks) / credits));
 }
 
 /** 月と日の行に数を足す(行が無ければ作る)。何度呼んでも足した分だけ増える */
@@ -147,25 +172,26 @@ async function addTo(
   return Attributes;
 }
 
-/** その人の月と日の行に足す。無料の人(free)なら、無料の人全体の月の行にも足す */
-async function addToUsage(
-  userId: string,
-  now: Date,
-  free: boolean,
-  amounts: Partial<Record<"requests" | "credits" | "costMicroUsd", number>>,
-): Promise<number | null> {
+type Amounts = Partial<Record<"requests" | "credits" | "costMicroUsd", number>>;
+
+/** その人の月と日の行に足す。足した後の月のクレジットの合計を返す */
+async function addToUser(userId: string, now: Date, amounts: Amounts): Promise<number | null> {
   const periods = usagePeriods(now);
   const [month] = await Promise.all([
     addTo(userId, periods.month, MONTH_TTL_SECONDS, now, amounts),
     addTo(userId, periods.day, DAY_TTL_SECONDS, now, amounts),
-    free ? addTo(FREE_POOL, periods.month, MONTH_TTL_SECONDS, now, amounts) : null,
   ]);
   return typeof month?.credits === "number" ? month.credits : null;
 }
 
-/** 依頼を受けたとき(1 日の回数の上限に使う) */
+/** 無料の人全体の月の行に足す */
+async function addToFreePool(now: Date, amounts: Amounts): Promise<void> {
+  await addTo(FREE_POOL, usagePeriods(now).month, MONTH_TTL_SECONDS, now, amounts);
+}
+
+/** 依頼を受けたとき(1 日の回数の上限に使う)。free なら無料の人全体の行にも足す */
 export async function recordAiRequest(userId: string, now: Date, free: boolean): Promise<void> {
-  await addToUsage(userId, now, free, { requests: 1 });
+  await Promise.all([addToUser(userId, now, { requests: 1 }), free ? addToFreePool(now, { requests: 1 }) : null]);
 }
 
 /**
@@ -179,16 +205,30 @@ export async function recordAiCost(
   status: Pick<AiUsageStatus, "credits" | "unlimited" | "plan" | "packCredits">,
   cost: { credits: number; costUsd: number },
 ): Promise<{ fromPacks: number }> {
-  const free = countsTowardFreePool(status);
-  const usedAfter = await addToUsage(userId, now, free, {
-    credits: cost.credits,
-    costMicroUsd: Math.round(cost.costUsd * 1_000_000),
-  });
-  if (status.unlimited || usedAfter === null) return { fromPacks: 0 };
+  const costMicroUsd = Math.round(cost.costUsd * 1_000_000);
+  const usedAfter = await addToUser(userId, now, { credits: cost.credits, costMicroUsd });
+  const fromPacks = await chargePacks(userId, now, status, cost.credits, usedAfter);
+  if (countsTowardFreePool(status)) {
+    // 追加クレジットから引いた分は払った分なので、無料の人全体の合計からは外す
+    const share = freePoolShare(cost.credits, fromPacks);
+    await addToFreePool(now, { credits: cost.credits - fromPacks, costMicroUsd: Math.round(costMicroUsd * share) });
+  }
+  return { fromPacks };
+}
+
+/** 今月の枠を超えた分を追加クレジットから引き、引けた量を返す。追加クレジットを持たない人は何もしない */
+async function chargePacks(
+  userId: string,
+  now: Date,
+  status: Pick<AiUsageStatus, "credits" | "unlimited" | "packCredits">,
+  credits: number,
+  usedAfter: number | null,
+): Promise<number> {
+  if (status.unlimited || status.packCredits <= 0 || usedAfter === null) return 0;
   // 月の合計は ADD で足した直後の値なので、同時に別の依頼が記録されても、枠を超えた分を二重には数えない
-  const overflow = overflowCredits(usedAfter - cost.credits, usedAfter, status.credits.limit);
-  if (overflow <= 0) return { fromPacks: 0 };
+  const overflow = overflowCredits(usedAfter - credits, usedAfter, status.credits.limit);
+  if (overflow <= 0) return 0;
   const unpaid = await deductPackCredits(userId, overflow, now);
   if (unpaid > 0) console.log(JSON.stringify({ msg: "ai-credits-unpaid", user: userId, credits: unpaid }));
-  return { fromPacks: overflow - unpaid };
+  return overflow - unpaid;
 }

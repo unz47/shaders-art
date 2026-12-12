@@ -31,6 +31,7 @@ import { byteLength, SIZE_BUDGET_BYTES } from "@/lib/submission";
 // メニューに出すのは、サーバーでいま使えるモデルだけ(Claude の 5 系は Claude Platform on AWS の設定が済んでから)。
 // 返答の下に、答えたモデルと使ったトークンの数を出す。
 // Claude は Pro だけ(issue #42)。無料の人には Pro の印を付けて選べなくし、上限に達したら料金ページに案内する。
+// ただし課金を出していない間(使用量の billing が false)は、これまでどおり誰でも選べ、案内も出さない。
 
 type Turn = {
   id: number;
@@ -161,7 +162,8 @@ export function AiPanel({
   const blocked = usage ? quotaBlock(usage) : null;
   const creditsLeft = usage ? creditsAvailable(usage) : 0;
   // 無料の人(使用量を読めてから決める)には、Pro だけのモデルを選べなくする
-  const freePlan = usage !== null && usage.plan === "free";
+  const billing = usage?.billing ?? false;
+  const freePlan = billing && usage !== null && usage.plan === "free";
   const selectable = (id: string) => {
     const found = findAiModel(id);
     return models.some((m) => m.id === id) && !(freePlan && found && requiresPro(found));
@@ -318,7 +320,7 @@ export function AiPanel({
             <p role="status" className="text-xs text-danger-solid">
               {quotaMessage(blocked, usage, t)}
               {/* 1 日の回数で止まったときは、明日まで待てば済むので案内しない */}
-              {blocked !== "daily" && (
+              {billing && blocked !== "daily" && (
                 <>
                   {" "}
                   <Link href={usage.plan === "free" ? "/pricing" : "/pricing#credits"} className="underline underline-offset-2">
@@ -345,7 +347,7 @@ export function AiPanel({
                         <span className="font-mono text-[11px] text-text-muted" title={t.ai.priceHint}>
                           {"$".repeat(priceTier(m))}
                         </span>
-                        {requiresPro(m) && (
+                        {billing && requiresPro(m) && (
                           <span className="rounded-full bg-accent-default/10 px-1.5 text-[10px] font-medium text-accent-default" title={t.ai.proModelHint}>
                             Pro
                           </span>

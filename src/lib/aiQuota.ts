@@ -65,6 +65,11 @@ export function usagePeriods(now: Date): UsagePeriods {
 
 /** GET /api/ai/usage の応答。AI 欄が残りを出すのに使う */
 export interface AiUsageStatus {
+  /**
+   * 課金を出しているか(lib/billing/commerce の isBillingEnabled)。false の間は課金が無かったときと同じで、
+   * プランはいつも無料、Claude も無料で選べ、料金ページへの案内も出さない
+   */
+  billing: boolean;
   plan: Plan;
   /** 今月の枠(無料 40 / Pro 600)。used はこの月に使ったクレジットの合計(枠を超えて追加クレジットから引いた分も含む) */
   credits: { used: number; limit: number };

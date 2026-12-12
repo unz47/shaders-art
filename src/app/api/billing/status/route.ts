@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { canSellLive } from "@/lib/billing/commerce";
+import { isBillingEnabled } from "@/lib/billing/commerce";
 import { getAiLimits } from "@/lib/server/aiUsage";
 import { getViewerBilling, toBillingStatus } from "@/lib/server/billing";
 import { getSession } from "@/lib/server/session";
@@ -14,7 +14,7 @@ export async function GET() {
   return NextResponse.json(
     toBillingStatus(viewer, {
       // 本番の鍵では、特定商取引法の表記がそろうまで買うボタンを出さない(lib/billing/commerce)
-      configured: stripe !== null && (stripe.testMode || canSellLive()),
+      configured: isBillingEnabled(stripe),
       testMode: stripe?.testMode ?? false,
     }),
     { headers: { "Cache-Control": "private, no-store" } },

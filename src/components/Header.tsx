@@ -17,6 +17,7 @@ import { MoonIcon, SearchIcon } from "@/components/icons";
 import { MobileTabBar } from "@/components/MobileTabBar";
 import { SearchBox } from "@/components/SearchBox";
 import { avatarBackground, avatarInitial } from "@/lib/avatar";
+import { useBillingEnabled } from "@/lib/billing/BillingFlag";
 import { useI18n, useLocalize, usePagePath } from "@/lib/i18n/client";
 import { loginHref, type SessionUser, useSession } from "@/lib/useSession";
 
@@ -25,6 +26,7 @@ import { loginHref, type SessionUser, useSession } from "@/lib/useSession";
 // Rooms は行き先が未設計のため削除。
 // 投稿にはログインが要る(2026-09-27 の方針)。未ログインなら Sign in、ログイン中なら
 // アバター(押すとメールアドレス・お気に入り・自分の作品・プランと支払い・Sign out のメニュー)を一番右に出す。
+// 「プランと支払い」は課金を出せるときだけ(lib/billing/commerce の isBillingEnabled)。
 // 閲覧はログイン不要。作品を作る入口はナビの Edit だけにする(Submit ボタンは同じ行き先なので外した)。
 // Learn は 0 から学ぶコース(/learn)。
 const NAV = [
@@ -144,6 +146,7 @@ function AccountMenu({ user }: { user: SessionUser }) {
   // ポップアップとして別の場所に描かれるので、フォームはメニューの外に置いて送る
   const logoutForm = useRef<HTMLFormElement>(null);
   const { t } = useI18n();
+  const billing = useBillingEnabled();
 
   return (
     <>
@@ -170,7 +173,7 @@ function AccountMenu({ user }: { user: SessionUser }) {
           <MenuSeparator />
           <MenuItem render={<Link href="/me/favorites" />}>{t.header.favorites}</MenuItem>
           <MenuItem render={<Link href="/me" />}>{t.header.myWorks}</MenuItem>
-          <MenuItem render={<Link href="/me/billing" />}>{t.header.billing}</MenuItem>
+          {billing && <MenuItem render={<Link href="/me/billing" />}>{t.header.billing}</MenuItem>}
           <MenuItem onClick={() => logoutForm.current?.requestSubmit()}>Sign out</MenuItem>
         </MenuContent>
       </Menu>

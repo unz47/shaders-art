@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { ToastProvider, ToastViewport } from "@frost-ui/react/organisms/toast";
+import { BillingFlagProvider } from "@/lib/billing/BillingFlag";
 import { I18nProvider } from "@/lib/i18n/client";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
+import { billingEnabled } from "@/lib/server/stripe";
 import { OG_IMAGE, SITE_URL } from "@/lib/site";
 import { MockProvider } from "@/mocks/MockProvider";
 import "./globals.css";
@@ -27,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // 言語は URL で決まる(/ja/… は日本語。src/proxy.ts と lib/i18n/locale)。ブラウザ側の文言(I18nProvider)と html の lang に渡す
-  const locale = await getLocale();
+  const [locale, billing] = await Promise.all([getLocale(), billingEnabled()]);
   // frost-ui の既定は Dark。Figma の Home は Light を前提にしているので固定するが、
   // ヘッダーのトグルで Dark に切り替えられる(localStorage に保存)。
   // suppressHydrationWarning: 下のスクリプトが保存済みの好みに応じて data-theme を
@@ -44,14 +46,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           }}
         />
         <I18nProvider locale={locale}>
-          <MockProvider>
-            <ToastProvider>
-              {children}
-              {/* 既定は右下固定(right-sp-lg)。中央下にしたいので left/right を 0 にして mx-auto で中央寄せする */}
-              {/* スマホ幅では下のタブバーに重ならないよう、その分だけ上げる */}
-              <ToastViewport className="left-0 right-0 mx-auto max-sm:bottom-[calc(var(--tabbar-h)+1rem)]" />
-            </ToastProvider>
-          </MockProvider>
+          {/* 課金のリンクを出すか(Stripe の鍵と特定商取引法の表記がそろうまでは出さない。lib/billing/commerce) */}
+          <BillingFlagProvider enabled={billing}>
+            <MockProvider>
+              <ToastProvider>
+                {children}
+                {/* 既定は右下固定(right-sp-lg)。中央下にしたいので left/right を 0 にして mx-auto で中央寄せする */}
+                {/* スマホ幅では下のタブバーに重ならないよう、その分だけ上げる */}
+                <ToastViewport className="left-0 right-0 mx-auto max-sm:bottom-[calc(var(--tabbar-h)+1rem)]" />
+              </ToastProvider>
+            </MockProvider>
+          </BillingFlagProvider>
         </I18nProvider>
       </body>
     </html>
