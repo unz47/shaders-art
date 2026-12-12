@@ -207,7 +207,11 @@ export async function recordAiCost(
 ): Promise<{ fromPacks: number }> {
   const costMicroUsd = Math.round(cost.costUsd * 1_000_000);
   const usedAfter = await addToUser(userId, now, { credits: cost.credits, costMicroUsd });
-  const fromPacks = await chargePacks(userId, now, status, cost.credits, usedAfter);
+  // 追加クレジットを引けなくても(書き込みの衝突が続いたなど)、無料の人全体の原価は必ず記録する
+  const fromPacks = await chargePacks(userId, now, status, cost.credits, usedAfter).catch((error: unknown) => {
+    console.error("[aiUsage] packs", error);
+    return 0;
+  });
   if (countsTowardFreePool(status)) {
     // 追加クレジットから引いた分は払った分なので、無料の人全体の合計からは外す
     const share = freePoolShare(cost.credits, fromPacks);

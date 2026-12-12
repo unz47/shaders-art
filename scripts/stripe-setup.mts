@@ -110,5 +110,6 @@ console.log(`
      URL: https://<サイト>/api/billing/webhook
      通知: checkout.session.completed, checkout.session.async_payment_succeeded,
            customer.subscription.created, customer.subscription.updated, customer.subscription.deleted,
-           customer.subscription.paused, customer.subscription.resumed
+           customer.subscription.paused, customer.subscription.resumed,
+           charge.refunded, charge.dispute.created
   2. 秘密鍵と webhook の署名の鍵(whsec_…)をサイトに渡す(README の「課金」)`);

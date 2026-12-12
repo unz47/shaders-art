@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { getBillingRecord } from "@/lib/server/billing";
 import { getSession, isSameOriginRequest, siteOrigin } from "@/lib/server/session";
+import { isBillingEnabled } from "@/lib/billing/commerce";
 import { getStripeConfig } from "@/lib/server/stripe";
 
 // POST /api/billing/portal(要ログイン)→ { url }
@@ -14,7 +15,7 @@ export async function POST(request: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ message: t.api.loginNeeded }, { status: 401 });
   const config = await getStripeConfig();
-  if (!config) return NextResponse.json({ message: t.billing.notConfigured }, { status: 503 });
+  if (!config || !isBillingEnabled(config)) return NextResponse.json({ message: t.billing.notConfigured }, { status: 503 });
 
   try {
     const { stripeCustomerId } = await getBillingRecord(session.sub);

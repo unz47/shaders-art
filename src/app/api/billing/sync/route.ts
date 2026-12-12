@@ -4,6 +4,7 @@ import { getAiLimits } from "@/lib/server/aiUsage";
 import { getViewerBilling, toBillingStatus } from "@/lib/server/billing";
 import { fulfillCheckoutSession } from "@/lib/server/billingSync";
 import { getSession, isSameOriginRequest } from "@/lib/server/session";
+import { isBillingEnabled } from "@/lib/billing/commerce";
 import { getStripeConfig } from "@/lib/server/stripe";
 
 // POST /api/billing/sync { sessionId }(要ログイン)→ { result, status: BillingStatus }
@@ -19,7 +20,7 @@ export async function POST(request: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ message: t.api.loginNeeded }, { status: 401 });
   const config = await getStripeConfig();
-  if (!config) return NextResponse.json({ message: t.billing.notConfigured }, { status: 503 });
+  if (!config || !isBillingEnabled(config)) return NextResponse.json({ message: t.billing.notConfigured }, { status: 503 });
 
   const body = (await request.json().catch(() => null)) as { sessionId?: unknown } | null;
   const sessionId = body?.sessionId;

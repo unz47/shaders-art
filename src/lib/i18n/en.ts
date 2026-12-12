@@ -21,7 +21,6 @@ export const en: Dictionary = {
     noEmail: "No email address",
     favorites: "Favorites",
     myWorks: "My works",
-    menu: "Menu",
     billing: "Plan & billing",
   },
   meta: {

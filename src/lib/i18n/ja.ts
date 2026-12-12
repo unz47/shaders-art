@@ -20,7 +20,6 @@ export const ja = {
     noEmail: "メールアドレス未設定",
     favorites: "お気に入り",
     myWorks: "自分の作品",
-    menu: "メニュー",
     billing: "プランと支払い",
   },
   // 検索結果と、リンクを貼ったときのカード(app/layout・app/s/[slug]/page)
