@@ -40,6 +40,14 @@ export const handler = async (event) => {
     return;
   }
 
+  // 転送先からのバウンス通知(差出人が空・MAILER-DAEMON・自分自身)を転送すると、届かない宛先との間で
+  // 行き来し続ける。転送せずにログだけ残す(原本は S3 にある)
+  const source = (mail.source ?? "").toLowerCase();
+  if (source === "" || source.startsWith("mailer-daemon@") || source === FROM.toLowerCase()) {
+    console.log(JSON.stringify({ msg: "contact-mail-bounce-skipped", messageId: mail.messageId, source: mail.source }));
+    return;
+  }
+
   const obj = await s3.send(new GetObjectCommand({ Bucket: BUCKET, Key: `${PREFIX}${mail.messageId}` }));
   const raw = await obj.Body.transformToString("latin1"); // バイト列をそのまま保つ
 
@@ -49,7 +57,11 @@ export const handler = async (event) => {
 
   // 折り返された行(先頭が空白)を前の行につなげてから、ヘッダーごとに分ける
   const headers = head.split(/\r?\n(?![ \t])/);
-  const originalFrom = headers.find((h) => /^from:/i.test(h))?.replace(/^from:\s*/i, "").replace(/\r?\n[ \t]+/g, " ") ?? mail.source;
+  const headerValue = (name) =>
+    headers.find((h) => h.toLowerCase().startsWith(`${name}:`))?.slice(name.length + 1).replace(/\r?\n[ \t]+/g, " ").trim();
+  const originalFrom = headerValue("from") ?? mail.source;
+  // 差出人が返信先を Reply-To で別に指定していれば(フォームやメーリングリスト)、そちらを使う
+  const replyTo = headerValue("reply-to") || originalFrom;
   // DMARC が FAIL(From を偽っている疑い)のものも転送はするが、うっかり返信しないよう件名に印を付ける
   const spoofed = receipt.dmarcVerdict?.status === "FAIL";
   const kept = headers
@@ -60,7 +72,7 @@ export const handler = async (event) => {
   const senderAddress = (originalFrom.match(/<([^>]+)>/)?.[1] ?? originalFrom).replace(/[^\x21-\x7e]/g, "").replace(/["\\]/g, "") || mail.source;
   const newHead = [
     `From: "${senderAddress} via contact" <${FROM}>`,
-    `Reply-To: ${originalFrom}`,
+    `Reply-To: ${replyTo}`,
     `To: ${FROM}`,
     ...kept,
   ].join("\r\n");
