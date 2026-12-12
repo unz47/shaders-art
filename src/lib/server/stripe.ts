@@ -17,6 +17,8 @@ export interface StripeConfig {
 }
 
 const NOT_CONFIGURED_RETRY_MS = 5 * 60 * 1000;
+// レイアウト(全ページ)がこの結果を待つことがあるので、SSM が応答しないときに描画を止めないよう短く切る(切れたら「未設定」)
+const ssm = new SSMClient({ requestHandler: { requestTimeout: 2000, connectionTimeout: 1000 }, maxAttempts: 1 });
 let cached: { config: StripeConfig | null; at: number } | null = null;
 let loading: Promise<StripeConfig | null> | null = null;
 
@@ -43,8 +45,6 @@ async function loadStripeConfig(): Promise<StripeConfig | null> {
   const prefix = process.env.STRIPE_SSM_PREFIX;
   if (!prefix) return null;
   const names = { secretKey: `${prefix}/secret-key`, webhookSecret: `${prefix}/webhook-secret` };
-  // レイアウト(全ページ)がこの結果を待つので、SSM が応答しないときに描画を止めないよう短く切る(切れたら「未設定」)
-  const ssm = new SSMClient({ requestHandler: { requestTimeout: 2000, connectionTimeout: 1000 }, maxAttempts: 1 });
   const { Parameters = [] } = await ssm.send(
     new GetParametersCommand({ Names: Object.values(names), WithDecryption: true }),
   );
@@ -69,6 +69,9 @@ function toConfig(secretKey: string, webhookSecret: string | null): StripeConfig
 
 /** 課金を利用者に見せてよいか(lib/billing/commerce の isBillingEnabled)。ページ・レイアウト・API で使う */
 export async function billingEnabled(): Promise<boolean> {
+  // 本番(.env の鍵が無い)で、表記と規約がそろっていなければ、鍵が何であっても false。
+  // 全ページのレイアウトが待つので、そのときは SSM を読みに行かない
+  if (!process.env.STRIPE_SECRET_KEY && !isBillingEnabled({ testMode: false })) return false;
   return isBillingEnabled(await getStripeConfig());
 }
 
