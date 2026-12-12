@@ -43,9 +43,10 @@ export const en: Dictionary = {
     commerce: "Commerce disclosure",
   },
   home: {
-    heading: "shaders.art — a museum of fragment shaders",
-    intro: "Write GLSL fragment shaders in your browser, watch them run live, and show them here.",
-    learnLink: "New to shaders? Take the free 30-lesson course",
+    heading: "Write GLSL shaders in your browser, watch them run, and show them off",
+    intro: "No install and no sign-up to write and try. New to shaders? A free 30-lesson course starts from zero.",
+    startCourse: "Start the free course",
+    openEditor: "Open the editor",
     todaysPick: "Today’s pick",
     yourFavorites: (n: number) => `Your favorites · ${n}`,
     popular: "Most favorited",
@@ -108,6 +109,7 @@ export const en: Dictionary = {
     codeCopied: "The code is on your clipboard.",
     copyFailed: "Couldn’t copy",
     openInEditor: "Open in editor",
+    showAllCode: (lines: number) => `Show all code (${lines} lines)`,
   },
   edit: {
     presets: {

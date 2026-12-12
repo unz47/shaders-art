@@ -2,11 +2,12 @@
 
 import Link from "@/components/Link";
 import { useEffect, useState } from "react";
+import { buttonVariants } from "@frost-ui/react/atoms/button";
 import { EmptyState, EmptyStateDescription, EmptyStateTitle } from "@frost-ui/react/molecules/empty-state";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { TodaysPick } from "@/components/TodaysPick";
-import { WorkCard } from "@/components/WorkCard";
+import { WORK_GRID, WorkCard } from "@/components/WorkCard";
 import { WorkTile } from "@/components/WorkTile";
 import { useFavorites } from "@/lib/useFavorites";
 import { useI18n } from "@/lib/i18n/client";
@@ -96,15 +97,25 @@ export function HomePage({ initialHome }: { initialHome: HomeSelection<WorkSumma
   return (
     <div className="flex min-h-dvh flex-col">
       <Header />
-      <main className="flex flex-1 flex-col gap-14 px-sp-xl pt-8">
-        {/* サイトの一言と、学習コースへの入口。はじめて来た人が、何のサイトかと、どこから始めればよいかが分かるように */}
-        <div className="-mb-8 flex flex-wrap items-baseline gap-x-sp-md gap-y-1">
-          <h1 className="sr-only">{t.home.heading}</h1>
-          <p className="text-sm text-text-secondary">{t.home.intro}</p>
-          <Link href="/learn" className="text-sm text-text-primary underline decoration-accent-default underline-offset-[3px] hover:text-accent-default">
-            {t.home.learnLink} →
-          </Link>
-        </div>
+      {/* スマホ幅は左右の余白を詰めて、作品を大きく見せる */}
+      <main className="flex flex-1 flex-col gap-10 px-4 pt-6 sm:gap-14 sm:px-sp-xl sm:pt-8">
+        {/* サイトの一言と、次に押すもの 2 つ。はじめて来た人が、何のサイトかと、どこから始めればよいかが分かるように。
+            トップに着いた人の 3 分の 2 が 1 ページで帰っていた(2026-11-18〜12-06)ので、小さな 1 行の文字から見出しとボタンにした。
+            作品が 1 画面目に入るよう、見出し・説明・ボタンの 3 段に抑える */}
+        <section className="-mb-4 flex flex-col gap-sp-md sm:-mb-6">
+          <div className="flex max-w-3xl flex-col gap-2">
+            <h1 className="text-xl font-medium tracking-tight text-balance text-text-primary sm:text-2xl">{t.home.heading}</h1>
+            <p className="text-sm leading-6 text-pretty text-text-secondary">{t.home.intro}</p>
+          </div>
+          <div className="flex flex-wrap gap-sp-sm">
+            <Link href="/learn/first-shader" className={buttonVariants({ variant: "primary" })}>
+              {t.home.startCourse}
+            </Link>
+            <Link href="/edit" className={buttonVariants({ variant: "secondary" })}>
+              {t.home.openEditor}
+            </Link>
+          </div>
+        </section>
 
         {home === null && error === null && (
           <div aria-hidden="true" className="h-[536px] animate-pulse rounded-2xl bg-bg-raised" />
@@ -142,7 +153,7 @@ export function HomePage({ initialHome }: { initialHome: HomeSelection<WorkSumma
         {home && myFavorites.length > 0 && (
           <section className="flex flex-col gap-5">
             <SectionHeading title="Your favorites" note={t.home.yourFavorites(myFavorites.length)} href="/me/favorites" />
-            <div className="grid grid-cols-1 gap-x-sp-lg gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+            <div className={`${WORK_GRID} lg:grid-cols-4`}>
               {myFavorites.slice(0, FAVORITES_ON_HOME).map((work) => (
                 <WorkCard key={work.slug} work={work} />
               ))}
@@ -160,11 +171,20 @@ export function HomePage({ initialHome }: { initialHome: HomeSelection<WorkSumma
         {home && home.latest.length > 0 && (
           <section className="flex flex-col gap-5">
             <SectionHeading title="New" note={t.home.latest(home.total)} href={worksHref({ sort: "new" })} />
-            <div className="grid grid-cols-1 gap-x-sp-lg gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+            <div className={`${WORK_GRID} lg:grid-cols-4`}>
               {home.latest.map((work) => (
                 <WorkCard key={work.slug} work={work} />
               ))}
             </div>
+            {/* 見出しの横の「すべて見る」は、下までスクロールした人(特にスマホ)の目に入らないので、一覧の下にも置く */}
+            {home.total > home.latest.length && (
+              <Link
+                href={worksHref({ sort: "new" })}
+                className={`${buttonVariants({ variant: "secondary" })} self-center max-sm:w-full`}
+              >
+                {t.works.showAll}
+              </Link>
+            )}
           </section>
         )}
       </main>
