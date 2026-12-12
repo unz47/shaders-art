@@ -17,7 +17,8 @@ export interface CommerceInfo {
   email: string | null;
 }
 
-// TODO(運営者): 本番で売る前に email を入れる。氏名・住所・電話番号は載せるなら入れる(載せないなら null のまま)
+// TODO(運営者): 本番で売る前に email を入れる。氏名・住所・電話番号は載せるなら入れる(載せないなら null のまま)。
+// 利用規約の有料プランの条(ブランチ feat/billing-terms)のマージが先(下の PAID_TERMS_IN_EFFECT)
 export const COMMERCE_INFO: CommerceInfo = {
   seller: null,
   manager: null,
@@ -32,10 +33,21 @@ export function canSellLive(info: CommerceInfo = COMMERCE_INFO): boolean {
 }
 
 /**
+ * 利用規約に有料プランの条(/terms#paid)が入っているか。料金ページ・特定商取引法の表記・Checkout の同意の文が、この条を指す。
+ * 規約の条はブランチ feat/billing-terms にあり、専門家の確認の後にマージする。そのコミットでこれを true にする
+ */
+export const PAID_TERMS_IN_EFFECT = false;
+
+/**
  * 課金を利用者に見せてよいか(issue #42)。料金・特定商取引法の表記・プランのページ、フッターとメニューのリンク、
  * サイトマップ、AI の Pro 限定のモデルと Pro の上限は、これが true のときだけ出す。false の間は課金が無かったときと同じ。
- * true になるのは、Stripe の鍵があって、テストモードの鍵(ローカル)か、本番の鍵で特定商取引法の表記がそろったとき
+ * true になるのは、Stripe の鍵があって、テストモードの鍵(ローカル)か、本番の鍵で特定商取引法の表記と
+ * 利用規約の有料プランの条がそろったとき
  */
-export function isBillingEnabled(stripe: { testMode: boolean } | null, info: CommerceInfo = COMMERCE_INFO): boolean {
-  return stripe !== null && (stripe.testMode || canSellLive(info));
+export function isBillingEnabled(
+  stripe: { testMode: boolean } | null,
+  info: CommerceInfo = COMMERCE_INFO,
+  paidTerms: boolean = PAID_TERMS_IN_EFFECT,
+): boolean {
+  return stripe !== null && (stripe.testMode || (canSellLive(info) && paidTerms));
 }

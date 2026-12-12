@@ -17,12 +17,13 @@ describe("isBillingEnabled", () => {
     expect(isBillingEnabled(null, filled)).toBe(false);
   });
 
-  it("本番の鍵でも、特定商取引法の表記がそろうまでは出さない", () => {
-    expect(isBillingEnabled({ testMode: false }, empty)).toBe(false);
-    expect(isBillingEnabled({ testMode: false }, filled)).toBe(true);
+  it("本番の鍵でも、特定商取引法の表記と利用規約の有料プランの条がそろうまでは出さない", () => {
+    expect(isBillingEnabled({ testMode: false }, empty, true)).toBe(false);
+    expect(isBillingEnabled({ testMode: false }, filled, false)).toBe(false);
+    expect(isBillingEnabled({ testMode: false }, filled, true)).toBe(true);
   });
 
   it("テストモードの鍵(ローカル)なら、表記がそろっていなくても出す", () => {
-    expect(isBillingEnabled({ testMode: true }, empty)).toBe(true);
+    expect(isBillingEnabled({ testMode: true }, empty, false)).toBe(true);
   });
 });
