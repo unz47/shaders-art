@@ -2,6 +2,7 @@ import { CfnOutput, Stack, type StackProps } from "aws-cdk-lib";
 import type { ICertificate } from "aws-cdk-lib/aws-certificatemanager";
 import type { Construct } from "constructs";
 import { Auth } from "./auth.ts";
+import { ContactMail } from "./contact-mail.ts";
 import { NextjsSite } from "./nextjs-site.ts";
 import { WorksTable } from "./works-table.ts";
 
@@ -52,6 +53,17 @@ export class ShadersArtStack extends Stack {
       // -c skipBuild=true で、すでにある .open-next を使う(GitHub Actions のデプロイ)
       skipBuild: this.node.tryGetContext("skipBuild") === "true",
     });
+
+    // 問い合わせ先 contact@<ドメイン>。届いたメールは運営(adminEmails)へ転送する。
+    // 特定商取引法の表記に載せるアドレス(src/lib/billing/commerce.ts)。独自ドメインと運営がいるときだけ作る
+    if (props.domainName && adminEmails) {
+      const contact = new ContactMail(this, "ContactMail", {
+        domainName: props.domainName,
+        localPart: "contact",
+        forwardTo: adminEmails,
+      });
+      new CfnOutput(this, "ContactAddress", { value: contact.address });
+    }
 
     new CfnOutput(this, "SiteUrl", { value: nextjs.url });
     new CfnOutput(this, "TableName", { value: table.tableName });
