@@ -43,7 +43,9 @@ async function loadStripeConfig(): Promise<StripeConfig | null> {
   const prefix = process.env.STRIPE_SSM_PREFIX;
   if (!prefix) return null;
   const names = { secretKey: `${prefix}/secret-key`, webhookSecret: `${prefix}/webhook-secret` };
-  const { Parameters = [] } = await new SSMClient({}).send(
+  // レイアウト(全ページ)がこの結果を待つので、SSM が応答しないときに描画を止めないよう短く切る(切れたら「未設定」)
+  const ssm = new SSMClient({ requestHandler: { requestTimeout: 2000, connectionTimeout: 1000 }, maxAttempts: 1 });
+  const { Parameters = [] } = await ssm.send(
     new GetParametersCommand({ Names: Object.values(names), WithDecryption: true }),
   );
   const value = (name: string) => Parameters.find((p) => p.Name === name)?.Value || null;

@@ -224,7 +224,7 @@ issue #42 の設計。閲覧・編集・投稿・配信背景は無料のまま�
    `checkout.session.completed`・`checkout.session.async_payment_succeeded`・`customer.subscription.created`・
    `customer.subscription.updated`・`customer.subscription.deleted`・`customer.subscription.paused`・`customer.subscription.resumed`・
    `charge.refunded`・`charge.dispute.created`
-5. 鍵を SSM パラメータストアに入れる(SecureString。Lambda はここから読む。CloudFormation に鍵を残さないため CDK では作らない)
+5. 鍵を SSM パラメータストアに入れる。本番の鍵(`sk_live_…`)だけを入れ、テストモードの鍵は入れない(テストモードの鍵だと、規約や表記がそろわなくても課金が見えてしまう)(SecureString。Lambda はここから読む。CloudFormation に鍵を残さないため CDK では作らない)
 
    ```sh
    aws ssm put-parameter --region ap-northeast-1 --type SecureString --name /shaders-art/stripe/secret-key --value sk_live_...
