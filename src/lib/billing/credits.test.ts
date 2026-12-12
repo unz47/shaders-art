@@ -20,12 +20,12 @@ const pack = (id: string, credits: number, used: number, expiresAt: string, purc
 const now = new Date("2026-11-08T00:00:00Z");
 
 describe("packExpiry", () => {
-  it("6 か月後の同じ日時", () => {
-    expect(packExpiry(new Date("2026-11-08T03:00:00Z")).toISOString()).toBe("2027-05-08T03:00:00.000Z");
+  it("6 か月後の同じ日の前日(同じ時刻)", () => {
+    expect(packExpiry(new Date("2026-11-08T03:00:00Z")).toISOString()).toBe("2027-05-07T03:00:00.000Z");
   });
 
-  it("その月に同じ日が無ければ、月末にする(6 か月を超えないように)", () => {
-    expect(packExpiry(new Date("2026-08-31T00:00:00Z")).toISOString()).toBe("2027-02-28T00:00:00.000Z");
+  it("その月に同じ日が無ければ、月末の前日にする(6 か月を超えないように)", () => {
+    expect(packExpiry(new Date("2026-08-31T00:00:00Z")).toISOString()).toBe("2027-02-27T00:00:00.000Z");
   });
 });
 

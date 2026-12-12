@@ -105,7 +105,7 @@ describe("fulfillCheckoutSession", () => {
         credits: 500,
         used: 0,
         purchasedAt: "2026-11-08T00:00:00.000Z",
-        expiresAt: "2027-05-08T00:00:00.000Z",
+        expiresAt: "2027-05-07T00:00:00.000Z",
       },
       "cus_1",
       now,

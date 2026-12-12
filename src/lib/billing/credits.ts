@@ -19,14 +19,17 @@ export interface CreditPack {
   revokedAt?: string;
 }
 
-/** 買った時刻から、失効する時刻を決める(発行から 6 か月。月末の日付は翌月に繰り越さず、その月の末日にする) */
+/**
+ * 買った時刻から、失効する時刻を決める。資金決済法の「発行の日から六月以内」に収まるよう、
+ * 6 か月後の同じ日の前日にする(月末の日付は翌月に繰り越さず、その月の末日を基準にする)
+ */
 export function packExpiry(purchasedAt: Date, months: number = CREDIT_PACK.validMonths): Date {
   const target = new Date(purchasedAt.getTime());
   const day = target.getUTCDate();
   target.setUTCDate(1);
   target.setUTCMonth(target.getUTCMonth() + months);
   const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
-  target.setUTCDate(Math.min(day, lastDay));
+  target.setUTCDate(Math.min(day, lastDay) - 1);
   return target;
 }
 

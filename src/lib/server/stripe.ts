@@ -51,7 +51,14 @@ async function loadStripeConfig(): Promise<StripeConfig | null> {
   const value = (name: string) => Parameters.find((p) => p.Name === name)?.Value || null;
   const secretKey = value(names.secretKey);
   if (!secretKey) return null;
-  return toConfig(secretKey, value(names.webhookSecret));
+  const config = toConfig(secretKey, value(names.webhookSecret));
+  // テストモードの鍵は、売る条件(commerce の isBillingEnabled)を通らずに課金を見せてしまう。
+  // 本番(SSM)では受け付けず「未設定」にする。テストモードはローカルの .env.local でだけ使う
+  if (config.testMode) {
+    console.error("[stripe] SSM にテストモードの鍵が入っています。本番では使いません");
+    return null;
+  }
+  return config;
 }
 
 function toConfig(secretKey: string, webhookSecret: string | null): StripeConfig {
