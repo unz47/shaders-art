@@ -50,7 +50,11 @@ export const handler = async (event) => {
   // 折り返された行(先頭が空白)を前の行につなげてから、ヘッダーごとに分ける
   const headers = head.split(/\r?\n(?![ \t])/);
   const originalFrom = headers.find((h) => /^from:/i.test(h))?.replace(/^from:\s*/i, "").replace(/\r?\n[ \t]+/g, " ") ?? mail.source;
-  const kept = headers.filter((h) => !DROP_HEADERS.has(h.slice(0, h.indexOf(":")).trim().toLowerCase()));
+  // DMARC が FAIL(From を偽っている疑い)のものも転送はするが、うっかり返信しないよう件名に印を付ける
+  const spoofed = receipt.dmarcVerdict?.status === "FAIL";
+  const kept = headers
+    .filter((h) => !DROP_HEADERS.has(h.slice(0, h.indexOf(":")).trim().toLowerCase()))
+    .map((h) => (spoofed && /^subject:/i.test(h) ? h.replace(/^subject:\s*/i, "Subject: [DMARC FAIL] ") : h));
 
   // 表示名は =?UTF-8?B?…?= の形のことがあり、引用符の中には入れられない。ASCII のアドレスだけを名前に使う
   const senderAddress = (originalFrom.match(/<([^>]+)>/)?.[1] ?? originalFrom).replace(/[^\x21-\x7e]/g, "").replace(/["\\]/g, "") || mail.source;
@@ -68,5 +72,5 @@ export const handler = async (event) => {
       Content: { Raw: { Data: Buffer.from(newHead + body, "latin1") } },
     }),
   );
-  console.log(JSON.stringify({ msg: "contact-mail-forwarded", messageId: mail.messageId }));
+  console.log(JSON.stringify({ msg: "contact-mail-forwarded", messageId: mail.messageId, spoofed }));
 };

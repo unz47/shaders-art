@@ -55,7 +55,7 @@ export class ShadersArtStack extends Stack {
     });
 
     // 問い合わせ先 contact@<ドメイン>。届いたメールは運営(adminEmails)へ転送する。
-    // 特定商取引法の表記に載せるアドレス(src/lib/billing/commerce.ts)。独自ドメインと運営がいるときだけ作る
+    // 特定商取引法の表記(PR #65 の課金)に載せるアドレス。独自ドメインと運営がいるときだけ作る
     if (props.domainName && adminEmails) {
       const contact = new ContactMail(this, "ContactMail", {
         domainName: props.domainName,

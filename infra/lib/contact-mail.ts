@@ -14,7 +14,7 @@ import { Construct } from "constructs";
 export interface ContactMailProps {
   /** 例: shaders-art.com。Route 53 のホストゾーンが同じアカウントにあること */
   domainName: string;
-  /** 受け取るアドレスの @ より前。特定商取引法の表記の問い合わせ先(src/lib/billing/commerce.ts) */
+  /** 受け取るアドレスの @ より前。特定商取引法の表記の問い合わせ先(PR #65 の課金で使う) */
   localPart: string;
   /** 転送先(カンマ区切り)。SES がサンドボックスの間は、SES で確認済みのアドレスだけに送れる */
   forwardTo: string;
@@ -74,7 +74,12 @@ export class ContactMail extends Construct {
     });
     bucket.grantRead(forwarder);
     forwarder.addToRolePolicy(
-      new PolicyStatement({ actions: ["ses:SendRawEmail", "ses:SendEmail"], resources: ["*"] }),
+      // 送れるのは From が contact@<ドメイン> のときだけ(このアカウントのほかの確認済み ID では送れない)
+      new PolicyStatement({
+        actions: ["ses:SendRawEmail", "ses:SendEmail"],
+        resources: ["*"],
+        conditions: { StringEquals: { "ses:FromAddress": this.address } },
+      }),
     );
 
     const ruleSet = new ReceiptRuleSet(this, "RuleSet", {
