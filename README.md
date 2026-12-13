@@ -219,6 +219,17 @@ Deploy は 2 つのジョブに分かれている。`build` は AWS の認証情
 どちらも AI のレビューだけではマージされない(`.github/ai-review/human-required.txt`)。OpenNext の版は `deploy.yml` と
 `infra/lib/nextjs-site.ts` の両方で固定している。
 
+## 問い合わせのメール
+
+`contact@<ドメイン>` に届いたメールは、運営(デプロイの `adminEmails`)へ転送する(`infra/lib/contact-mail.ts`)。
+特定商取引法の表記に載せる問い合わせ先。独自ドメインと `adminEmails` の両方があるときだけ作る。
+
+- 流れ: MX → SES の受信ルール → S3(原本。90 日で消える)→ Lambda が From を `contact@<ドメイン>` に替え、元の差出人を Reply-To にして SES で送り直す
+- 転送先で「返信」を押すと、元の差出人に返る。ただし返信の差出人は自分のアドレスになる
+- SES がサンドボックスの間は、SES で確認済みのアドレスにしか送れない。転送先を足したら、SES のコンソールでそのアドレスを確認する
+- SES のスパム・ウイルスの判定で FAIL のものは転送しない(S3 には残る)
+- 受信ルールセットはリージョンに 1 つしか有効にできない。ほかの用途で受信ルールを作るときは、このルールセットに足す
+
 ## アクセス解析
 
 外部のサービスは使わず、自前で記録する(issue #43。Cookie なし)。ブラウザ(`src/instrumentation-client.ts`)が
