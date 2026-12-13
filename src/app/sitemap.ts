@@ -3,6 +3,7 @@ import { LOCALES } from "@/lib/i18n/locale";
 import { LESSONS } from "@/lib/learn/course";
 import { isPublicWork } from "@/lib/moderation";
 import { scanAllWorks } from "@/lib/server/db";
+import { billingEnabled } from "@/lib/server/stripe";
 import { absoluteUrl } from "@/lib/site";
 
 // /sitemap.xml … 検索エンジンに、決まったページ・学習の全回・公開中の作品を知らせる。
@@ -11,6 +12,8 @@ import { absoluteUrl } from "@/lib/site";
 export const dynamic = "force-dynamic";
 
 const STATIC_PATHS = ["/", "/works", "/edit", "/learn", "/terms", "/privacy"];
+// 料金と特定商取引法の表記は、課金を出せるときだけ載せる(lib/billing/commerce の isBillingEnabled)
+const BILLING_PATHS = ["/pricing", "/legal/commerce"];
 
 function entries(path: string, lastModified?: string): MetadataRoute.Sitemap {
   const languages = Object.fromEntries(LOCALES.map((locale) => [locale, absoluteUrl(locale, path)]));
@@ -24,6 +27,7 @@ function entries(path: string, lastModified?: string): MetadataRoute.Sitemap {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages: MetadataRoute.Sitemap = [
     ...STATIC_PATHS.flatMap((path) => entries(path)),
+    ...((await billingEnabled()) ? BILLING_PATHS.flatMap((path) => entries(path)) : []),
     ...LESSONS.flatMap((lesson) => entries(`/learn/${lesson.slug}`)),
   ];
   try {
