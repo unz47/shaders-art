@@ -3,6 +3,7 @@ import { plainText } from "@/lib/learn/describe";
 import type { CourseOutline, LocalizedLesson } from "@/lib/learn/localize";
 import { absoluteUrl, SITE_NAME, SITE_URL } from "@/lib/site";
 import { findLicense, licenseUrl } from "@/lib/submission";
+import { localizedDescription } from "@/lib/workDescription";
 import type { Work } from "@/lib/works";
 
 // 構造化データ(schema.org)。components/JsonLd でページに埋める。
@@ -108,7 +109,7 @@ export function workData(locale: Locale, work: Pick<Work, "slug" | "title" | "au
       {
         "@type": "SoftwareSourceCode",
         name: work.title,
-        ...(work.description ? { description: work.description } : {}),
+        ...(work.description ? { description: localizedDescription(work.description, locale) } : {}),
         url,
         author: { "@type": "Person", name: work.author },
         dateCreated: work.createdAt,
