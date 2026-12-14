@@ -143,6 +143,26 @@ filter msg = "ai-blocked"
 - playground の「/edit で開く」は、コードを `/edit#src=…`(`/stage` と同じ圧縮)で渡す。`/edit` はそれを開き、
   それまでの下書きは「元に戻す」で戻せる
 
+### 作品ごとのリンクのカード
+
+X や Discord に作品のリンク(`/s/<slug>`)を貼ると、その作品の絵がカードに出る。カードのない作品は、サイト共通の画像(`/og.png`)のまま。
+
+- 絵は WebGL でしか描けず、サーバー(Lambda)では描けない。手元のブラウザで先に描いて `public/cards/<slug>.jpg`(1200×630)に置き、コミットする
+- 描くのは `scripts/x-weekly/queue.json` の作品だけ(運営が中身を確かめた作品の一覧。X の週 1 投稿と同じもの)。
+  投稿は誰でもできるので、確かめていない作品の絵をサイトの顔として配らない
+- 作品を足した・コードを直したら、描き直してコミットする
+
+  ```sh
+  CHROMIUM_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node scripts/work-cards/render.mjs
+  ```
+
+  変わった作品だけを描く(`--slug <slug>` で 1 つだけ、`--force` で全部)。公開をやめた作品のカードは消える
+- `src/lib/server/workCards.json` に、描いたときのコードの指紋が残る。画像の URL にも付くので(`?v=…`)、描き直すと URL が変わり、
+  X などが覚えている古い絵と入れ替わる。作品ページは、この一覧にある作品にだけ作品の絵を出す(`src/lib/server/workCards.ts`)
+- `pnpm test` の `workCardFiles.test.ts` が、画像と一覧の食い違い・大きさ(1200×630、500KB まで)を確かめる
+- 作品のコードを直したのに描き直していないと、絵が古いカードが出続ける(共通の画像には戻さない)。作品ページが開かれたときに
+  サーバーのログに `card-stale` が出るので、CloudWatch Logs Insights で `filter msg = "card-stale" | stats count(*) by slug` で拾える
+
 ### 通報・非公開・削除
 
 - 作者は作品ページの「管理」から、公開・非公開の切り替えと削除ができる。削除すると、その作品へのお気に入りと通報も消える

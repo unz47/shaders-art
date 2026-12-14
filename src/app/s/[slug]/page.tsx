@@ -5,6 +5,7 @@ import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { isPublicWork } from "@/lib/moderation";
 import { toPublicWork } from "@/lib/server/db";
 import { getWorkRow } from "@/lib/server/moderation";
+import { workCardImage } from "@/lib/server/workCards";
 import { pageMetadata } from "@/lib/site";
 import { workData } from "@/lib/structuredData";
 import type { Work } from "@/lib/works";
@@ -33,6 +34,7 @@ const getPublicWork = cache(async (slug: string): Promise<Work | null> => {
 });
 
 // 検索結果と、X や Discord にリンクを貼ったときのカードに、作品名と作者を出す。
+// カードの絵は、先に描いてある作品ならその作品の絵、無ければサイト共通の画像(lib/server/workCards)。
 // 公開していない作品(作者の非公開・通報や運営による非公開)は名前を出さず、検索にも載せない
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
@@ -42,12 +44,14 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const author = oneLine(work.author, 60) || "Anonymous";
   const bytes = typeof work.bytes === "number" ? work.bytes : 0;
   const about = oneLine(work.description, 140);
+  const byline = `${title} by ${author}`;
   return pageMetadata({
     locale,
     path: `/s/${slug}`,
-    title: `${title} by ${author}`,
+    title: byline,
     description: about ? `${about} — ${t.meta.work(author, bytes)}` : t.meta.work(author, bytes),
     type: "article",
+    image: workCardImage(work, byline) ?? undefined,
   });
 }
 

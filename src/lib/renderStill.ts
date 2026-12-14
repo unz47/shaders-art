@@ -82,14 +82,27 @@ export interface StillOptions {
   time: number;
 }
 
-export async function renderStillPng(source: string, { width, height, time }: StillOptions): Promise<Blob> {
+/**
+ * 作品の 1 コマを画像にする。PNG は書き出しメニュー、JPEG はリンクのカード(scripts/work-cards)で使う。
+ * quality は JPEG のときだけ効く(0〜1)
+ */
+export async function renderStillBlob(
+  source: string,
+  { width, height, time }: StillOptions,
+  type: "image/png" | "image/jpeg" = "image/png",
+  quality?: number,
+): Promise<Blob> {
   const shader = createOffscreenShader(source, width, height);
   try {
     shader.render(time);
-    const blob = await new Promise<Blob | null>((resolve) => shader.canvas.toBlob(resolve, "image/png"));
+    const blob = await new Promise<Blob | null>((resolve) => shader.canvas.toBlob(resolve, type, quality));
     if (!blob) throw new RenderError("no-image");
     return blob;
   } finally {
     shader.dispose();
   }
+}
+
+export function renderStillPng(source: string, options: StillOptions): Promise<Blob> {
+  return renderStillBlob(source, options);
 }
