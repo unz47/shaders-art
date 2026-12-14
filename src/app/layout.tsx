@@ -9,7 +9,7 @@ import { MockProvider } from "@/mocks/MockProvider";
 import "./globals.css";
 
 // 検索結果とリンクを貼ったときのカード。ページごとの title は template に入る(例: 作品名 — shaders.art)。
-// カードの画像は app/og.png(ビルド時に 1 枚作る)。作品ページも今はこれを使う
+// カードの画像は app/og.png(ビルド時に 1 枚作る)。作品ページは、絵を先に描いてある作品ならその絵を出す(lib/server/workCards)
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getDictionary();
   return {

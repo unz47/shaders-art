@@ -8,8 +8,17 @@ export const SITE_URL = (process.env.SITE_URL ?? "https://shaders-art.com").repl
 
 export const SITE_NAME = "shaders.art";
 
-/** リンクを貼ったときのカードの画像(app/og.png/route.tsx) */
-export const OG_IMAGE = { url: "/og.png", width: 1200, height: 630, alt: SITE_NAME };
+/** リンクを貼ったときのカードの画像 1 枚ぶん */
+export interface CardImage {
+  /** サイトの中のパス(metadataBase で絶対 URL になる) */
+  url: string;
+  width: number;
+  height: number;
+  alt: string;
+}
+
+/** サイト共通のカードの画像(app/og.png/route.tsx) */
+export const OG_IMAGE: CardImage = { url: "/og.png", width: 1200, height: 630, alt: SITE_NAME };
 
 const OG_LOCALE: Record<Locale, string> = { en: "en_US", ja: "ja_JP" };
 
@@ -37,7 +46,8 @@ export function alternatesFor(locale: Locale, path: string): Metadata["alternate
 /**
  * ページごとの title・description・正規の URL と、リンクを貼ったときのカード。
  * openGraph は親(layout)と合わさらず丸ごと置き換わるので、サイト名と画像もここで入れ直す。
- * title には「— shaders.art」を付けない(layout の template が付ける)。トップのように付けたくないときは absoluteTitle
+ * title には「— shaders.art」を付けない(layout の template が付ける)。トップのように付けたくないときは absoluteTitle。
+ * image を渡さなければサイト共通の画像。作品ページは作品の絵を渡す(lib/server/workCards)
  */
 export function pageMetadata({
   locale,
@@ -46,6 +56,7 @@ export function pageMetadata({
   description,
   absoluteTitle = false,
   type = "website",
+  image = OG_IMAGE,
 }: {
   locale: Locale;
   /** 言語を付けないパス(/learn など) */
@@ -54,6 +65,7 @@ export function pageMetadata({
   description: string;
   absoluteTitle?: boolean;
   type?: "website" | "article";
+  image?: CardImage;
 }): Metadata {
   const fullTitle = absoluteTitle ? title : `${title} — ${SITE_NAME}`;
   return {
@@ -68,7 +80,7 @@ export function pageMetadata({
       url: localePath(locale, path),
       locale: OG_LOCALE[locale],
       alternateLocale: LOCALES.filter((l) => l !== locale).map((l) => OG_LOCALE[l]),
-      images: [OG_IMAGE],
+      images: [image],
     },
   };
 }
