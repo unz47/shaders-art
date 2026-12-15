@@ -12,6 +12,7 @@ export async function GET(request: NextRequest) {
   const code = params.get("code");
 
   const fail = (reason: string) => {
+    console.log(JSON.stringify({ msg: "login-fail", reason: pending?.reason ?? "other", error: reason.slice(0, 40) }));
     const res = NextResponse.redirect(new URL(`/?auth_error=${encodeURIComponent(reason)}`, origin));
     res.cookies.delete({ name: COOKIE.pending, path: PENDING_COOKIE_PATH });
     return res;
@@ -31,6 +32,7 @@ export async function GET(request: NextRequest) {
     });
     await verifyIdToken(cfg, tokens.id_token);
 
+    console.log(JSON.stringify({ msg: "login-done", reason: pending.reason }));
     const res = NextResponse.redirect(new URL(pending.returnTo, origin));
     setSessionCookies(res.cookies, tokens);
     res.cookies.delete({ name: COOKIE.pending, path: PENDING_COOKIE_PATH });

@@ -40,7 +40,7 @@ export function FavoriteButton({
     event.stopPropagation();
     if (session.status !== "ready" || !session.user) {
       // Route Handler へのフルページ遷移
-      window.location.assign(loginHref(localize(pathname)));
+      window.location.assign(loginHref(localize(pathname), "favorite"));
       return;
     }
     if (favorites.status !== "ready" || busy) return;

@@ -56,7 +56,7 @@ export function MyBilling() {
         ) : !status?.signedIn ? (
           <div className="flex flex-col items-start gap-3">
             <p className="text-sm text-text-secondary">{t.billing.loginToSee}</p>
-            <a href={loginHref(pathname)} className={buttonVariants({ variant: "primary" })}>
+            <a href={loginHref(pathname, "pricing")} className={buttonVariants({ variant: "primary" })}>
               Sign in
             </a>
           </div>
