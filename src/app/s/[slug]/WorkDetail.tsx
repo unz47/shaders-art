@@ -12,6 +12,7 @@ import { Header } from "@/components/Header";
 import { ShaderStage } from "@/components/ShaderStage";
 import { HiddenNotice, ReportButton, WorkManageMenu } from "@/components/WorkModeration";
 import { embedSnippet, stageUrlForSource, stageUrlForWork } from "@/lib/stageUrl";
+import { localizedDescription } from "@/lib/workDescription";
 import { useEditorHref } from "@/lib/useEditorHref";
 import { useI18n, useLocalize } from "@/lib/i18n/client";
 import { isPublicWork } from "@/lib/moderation";
@@ -237,7 +238,7 @@ export function WorkDetail({ slug, initial }: { slug: string; initial: Work | nu
           <ShaderStage source={work.source} bytes={work.bytes} />
 
           <div className="flex flex-col gap-2">
-            <p className="text-sm text-text-secondary">{work.description}</p>
+            <p className="text-sm text-text-secondary">{localizedDescription(work.description, locale)}</p>
             <dl className="flex flex-col text-xs">
               {spec.map(([k, v]) => (
                 <div key={k} className="flex items-baseline gap-3 border-t border-border-subtle py-2">
