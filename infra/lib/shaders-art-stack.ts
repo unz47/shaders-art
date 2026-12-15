@@ -40,7 +40,9 @@ export class ShadersArtStack extends Stack {
     const adminEmails = parseEmails(this.node.tryGetContext("adminEmails"), "adminEmails");
 
     const { table } = new WorksTable(this, "WorksTable");
-    const auth = new Auth(this, "Auth", { siteUrl });
+    // Google でもログインできるようにするか。cdk.json の context "googleSignIn"(秘密の作り方は README の「Google でログイン」)
+    const googleSignIn = this.node.tryGetContext("googleSignIn") === true || this.node.tryGetContext("googleSignIn") === "true";
+    const auth = new Auth(this, "Auth", { siteUrl, googleSignIn });
     const { nextjs } = new NextjsSite(this, "Site", {
       table,
       webAclArn: props.webAclArn,

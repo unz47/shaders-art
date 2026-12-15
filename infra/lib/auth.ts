@@ -1,11 +1,13 @@
-import { Duration, RemovalPolicy, Stack } from "aws-cdk-lib";
+import { Duration, RemovalPolicy, SecretValue, Stack } from "aws-cdk-lib";
 import {
   AccountRecovery,
   FeaturePlan,
   OAuthScope,
+  ProviderAttribute,
   UserPool,
   UserPoolClient,
   UserPoolClientIdentityProvider,
+  UserPoolIdentityProviderGoogle,
 } from "aws-cdk-lib/aws-cognito";
 import { Construct } from "constructs";
 
@@ -23,11 +25,22 @@ export interface AuthProps {
    * ドメインを書き込んで再デプロイする。独自ドメインを当てたらその URL に差し替える。
    */
   siteUrl?: string;
+  /**
+   * Google でもログインできるようにする。true にする前に、Secrets Manager に
+   * GOOGLE_OAUTH_SECRET_NAME の秘密({"clientId": "...", "clientSecret": "..."})を作っておく(README の「Google でログイン」)。
+   * 秘密が無いとデプロイが失敗する
+   */
+  googleSignIn?: boolean;
 }
+
+/** Google の OAuth クライアントの ID と秘密を入れておく、Secrets Manager の名前 */
+export const GOOGLE_OAUTH_SECRET_NAME = "shaders-art/google-oauth";
 
 // ログイン(投稿・いいね・将来の AI 機能に必要。閲覧は不要)。
 // Hosted UI + Authorization Code + PKCE。トークン交換はサーバー(Route Handler)で行い、
 // トークンは httpOnly クッキーに入れるので、ブラウザの JS からは触れない。
+// メールアドレスとパスワードで登録するほかに、Google でもログインできる(googleSignIn)。
+// Google で入った人にも Cognito が同じ形のトークンを出すので、サイトの側は区別しない。
 export class Auth extends Construct {
   readonly userPool: UserPool;
   readonly client: UserPoolClient;
@@ -56,6 +69,20 @@ export class Auth extends Construct {
     });
     this.domainUrl = domain.baseUrl();
 
+    // Google の秘密は CloudFormation の動的参照({{resolve:secretsmanager:…}})で渡すので、テンプレートにも cdk.out にも値は残らない。
+    // クライアント ID は秘密ではないが、同じ場所にまとめておく
+    const google = props.googleSignIn
+      ? new UserPoolIdentityProviderGoogle(this, "Google", {
+          userPool: this.userPool,
+          clientId: SecretValue.secretsManager(GOOGLE_OAUTH_SECRET_NAME, { jsonField: "clientId" }).unsafeUnwrap(),
+          clientSecretValue: SecretValue.secretsManager(GOOGLE_OAUTH_SECRET_NAME, { jsonField: "clientSecret" }),
+          scopes: ["openid", "email", "profile"],
+          // email_verified も写す。運営かどうかは「確認済みのメールアドレス」で決めている(src/lib/moderation の isAdmin)。
+          // Google が確認済みと言うアドレスなら、Cognito で確認したのと同じに扱ってよい
+          attributeMapping: { email: ProviderAttribute.GOOGLE_EMAIL, emailVerified: ProviderAttribute.GOOGLE_EMAIL_VERIFIED },
+        })
+      : undefined;
+
     this.client = this.userPool.addClient("WebClient", {
       // PKCE を使う公開クライアント。シークレットを Lambda の環境変数に平文で置かずに済む
       generateSecret: false,
@@ -65,11 +92,16 @@ export class Auth extends Construct {
         callbackUrls: origins.map((o) => `${o}/api/auth/callback`),
         logoutUrls: origins.map((o) => `${o}/`),
       },
-      supportedIdentityProviders: [UserPoolClientIdentityProvider.COGNITO],
+      supportedIdentityProviders: [
+        UserPoolClientIdentityProvider.COGNITO,
+        ...(google ? [UserPoolClientIdentityProvider.GOOGLE] : []),
+      ],
       preventUserExistenceErrors: true,
       idTokenValidity: Duration.hours(1),
       accessTokenValidity: Duration.hours(1),
       refreshTokenValidity: Duration.days(30),
     });
+    // クライアントが Google を使うと宣言する前に、Google のプロバイダーができている必要がある
+    if (google) this.client.node.addDependency(google);
   }
 }
