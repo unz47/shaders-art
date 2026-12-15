@@ -69,3 +69,13 @@ export function LearnIcon(props: IconProps) {
     </Svg>
   );
 }
+
+/** 言語の切り替え。いまの言語が読めない人にも分かるよう、文字ではなく地球儀にする */
+export function GlobeIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="8" cy="8" r="6.25" />
+      <path d="M1.75 8h12.5M8 1.75c1.7 1.75 2.55 3.83 2.55 6.25S9.7 12.5 8 14.25M8 1.75C6.3 3.5 5.45 5.58 5.45 8S6.3 12.5 8 14.25" />
+    </Svg>
+  );
+}

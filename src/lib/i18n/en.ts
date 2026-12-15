@@ -22,6 +22,7 @@ export const en: Dictionary = {
     favorites: "Favorites",
     myWorks: "My works",
     billing: "Plan & billing",
+    language: "Change language",
   },
   meta: {
     description:

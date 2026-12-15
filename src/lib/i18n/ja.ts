@@ -21,6 +21,7 @@ export const ja = {
     favorites: "お気に入り",
     myWorks: "自分の作品",
     billing: "プランと支払い",
+    language: "言語を切り替え",
   },
   // 検索結果と、リンクを貼ったときのカード(app/layout・app/s/[slug]/page)
   meta: {

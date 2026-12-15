@@ -14,6 +14,7 @@ import {
   MenuTrigger,
 } from "@frost-ui/react/organisms/menu";
 import { MoonIcon, SearchIcon } from "@/components/icons";
+import { LanguageMenu } from "@/components/LanguageSwitch";
 import { MobileTabBar } from "@/components/MobileTabBar";
 import { SearchBox } from "@/components/SearchBox";
 import { avatarBackground, avatarInitial } from "@/lib/avatar";
@@ -22,7 +23,8 @@ import { useI18n, useLocalize, usePagePath } from "@/lib/i18n/client";
 import { loginHref, type SessionUser, useSession } from "@/lib/useSession";
 
 // 仕様: Figma "Home / Desktop 1440" > Header(node 10:245)
-// 全幅 sticky・高さ 64px・下線・左にロゴ+ナビ・右に検索/テーマ切り替え。検索は /works?q=… に送る
+// 全幅 sticky・高さ 64px・下線・左にロゴ+ナビ・右に検索/言語/テーマ切り替え。検索は /works?q=… に送る
+// 言語の切り替えは Figma に無いが、フッターの無い作品ページと /edit からも切り替えられるよう、テーマの隣に足した。
 // Rooms は行き先が未設計のため削除。
 // 投稿にはログインが要る(2026-09-27 の方針)。未ログインなら Sign in、ログイン中なら
 // アバター(押すとメールアドレス・お気に入り・自分の作品・プランと支払い・Sign out のメニュー)を一番右に出す。
@@ -113,6 +115,7 @@ export function Header({
               </Link>
             </>
           )}
+          <LanguageMenu />
           {/* アイコンは文字色(currentColor)で描くので、ダークモードでも背景に沈まない。入っているときは月を塗る */}
           <button
             onClick={toggleTheme}
