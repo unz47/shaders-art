@@ -11,7 +11,7 @@ describe("TAG_LESSONS", () => {
 
 describe("lessonsForTags", () => {
   it("知っているタグだけを、講座の順に返す", () => {
-    // Ink Bloom のタグ。noise(第 12 回)→ fbm(第 13 回)→ domain-warping(第 16 回)の順
+    // Ink Bloom のタグ。noise(第 12 回)→ fbm(第 13 回)→ domain-warping(第 14 回)の順
     expect(lessonsForTags(["domain-warping", "fbm", "noise"])).toEqual(["value-noise", "fbm", "domain-warping"]);
     expect(lessonsForTags(["synthwave", "stream-background"])).toEqual([]);
   });
