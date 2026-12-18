@@ -9,6 +9,8 @@ import { workCardImage } from "@/lib/server/workCards";
 import { pageMetadata } from "@/lib/site";
 import { workData } from "@/lib/structuredData";
 import { localizedDescription } from "@/lib/workDescription";
+import { localizeLesson, type LessonLink } from "@/lib/learn/localize";
+import { lessonsForTags } from "@/lib/learn/workLessons";
 import type { Work } from "@/lib/works";
 import { WorkDetail } from "./WorkDetail";
 
@@ -64,10 +66,17 @@ function oneLine(value: unknown, max: number): string {
 export default async function WorkPage({ params }: Params) {
   const { slug } = await params;
   const [work, locale] = await Promise.all([getPublicWork(slug), getLocale()]);
+  // この作品の技法を学べる回。サーバーで HTML に入れて、検索エンジンや AI にも作品と講座のつながりが伝わるようにする
+  const lessons: LessonLink[] = work
+    ? lessonsForTags(work.tags).flatMap((lessonSlug) => {
+        const lesson = localizeLesson(lessonSlug, locale);
+        return lesson ? [{ slug: lesson.slug, number: lesson.number, title: lesson.title }] : [];
+      })
+    : [];
   return (
     <>
       {work && <JsonLd data={workData(locale, work)} />}
-      <WorkDetail slug={slug} initial={work} />
+      <WorkDetail slug={slug} initial={work} lessons={lessons} />
     </>
   );
 }

@@ -18,6 +18,7 @@ import { useI18n, useLocalize } from "@/lib/i18n/client";
 import { isPublicWork } from "@/lib/moderation";
 import { findLicense, licenseUrl } from "@/lib/submission";
 import { getWork, type WorkDetail as Work } from "@/lib/works";
+import type { LessonLink } from "@/lib/learn/localize";
 
 // 仕様: Figma "Shader / Desktop 1440"(node 41:513)。/edit と同じ「左にコード・
 // 右に描画」の構え。右側は ShaderStage(Three.js)で実際に GLSL を動かす。
@@ -30,7 +31,16 @@ type State = { status: "loading" } | { status: "missing" } | { status: "found"; 
  * initial … サーバー(page.tsx)で読んでおいた公開の作品。最初からこれを描き、見ている人との関係(viewer)は
  * ブラウザで /api/works/:slug から取って足す。非公開の作品やサーバーで読めなかったときは null で、読み込み中から始める
  */
-export function WorkDetail({ slug, initial }: { slug: string; initial: Work | null }) {
+export function WorkDetail({
+  slug,
+  initial,
+  lessons = [],
+}: {
+  slug: string;
+  initial: Work | null;
+  /** この作品の技法を学べる回(タグから引く。lib/learn/workLessons) */
+  lessons?: LessonLink[];
+}) {
   const [state, setState] = useState<State>(initial ? { status: "found", work: initial } : { status: "loading" });
   const toast = useToast();
   const { locale, t } = useI18n();
@@ -252,6 +262,22 @@ export function WorkDetail({ slug, initial }: { slug: string; initial: Work | nu
                 <Badge key={t}>#{t}</Badge>
               ))}
             </div>
+            {lessons.length > 0 && (
+              <nav aria-labelledby="work-lessons" className="mt-2 flex flex-col gap-1 border-t border-border-subtle pt-3">
+                <h2 id="work-lessons" className="text-xs tracking-wide text-text-muted">
+                  {t.work.learnTechniques}
+                </h2>
+                <ul className="flex flex-col gap-1 text-sm">
+                  {lessons.map((lesson) => (
+                    <li key={lesson.slug}>
+                      <Link href={`/learn/${lesson.slug}`} className="text-text-primary underline-offset-2 hover:underline">
+                        {lesson.number}. {lesson.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            )}
           </div>
         </div>
       </div>
