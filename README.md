@@ -386,6 +386,12 @@ filter msg = "pv" and ispresent(src)
 | stats count_distinct(visitor) as visitors by src
 | sort visitors desc
 
+# ログインに送られた数と、ログインし終えた数(理由ごと。差が、ログインの画面で離れた数)
+# reason: header / publish / ai / favorite / report / my-page / pricing / other(src/lib/loginReason.ts)
+filter msg in ["login-start", "login-done", "login-fail"]
+| stats count(*) as n by msg, reason
+| sort reason, msg
+
 # /stage(配信の背景・埋め込み)の使われ方
 filter msg = "pv" and path like /^\/stage/
 | stats count(*) as views, count_distinct(visitor) as visitors by bin(1d)

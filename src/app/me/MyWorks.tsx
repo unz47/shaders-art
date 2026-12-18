@@ -67,7 +67,7 @@ export function MyWorks() {
             {session.status === "ready" && session.configured && (
               <EmptyStateActions>
                 {/* Route Handler へのフルページ遷移なので <Link> ではなく <a> */}
-                <a href={loginHref(localize("/me"))} className={buttonVariants({ variant: "primary", size: "sm" })}>
+                <a href={loginHref(localize("/me"), "my-page")} className={buttonVariants({ variant: "primary", size: "sm" })}>
                   Sign in
                 </a>
               </EmptyStateActions>

@@ -170,7 +170,7 @@ export function ReportButton({ work, onReported }: { work: WorkDetail; onReporte
         onClick={() => {
           if (!viewer.signedIn) {
             // Route Handler へのフルページ遷移
-            window.location.assign(loginHref(localize(pathname)));
+            window.location.assign(loginHref(localize(pathname), "report"));
             return;
           }
           setOpen(true);

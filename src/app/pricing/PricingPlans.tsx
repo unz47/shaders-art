@@ -190,7 +190,7 @@ function FreeAction({ status, loading }: { status: BillingStatus | null; loading
     );
   }
   return (
-    <a href={loginHref(pathname)} className={buttonVariants({ variant: "secondary", size: "lg" })}>
+    <a href={loginHref(pathname, "pricing")} className={buttonVariants({ variant: "secondary", size: "lg" })}>
       {t.pricing.free.cta}
     </a>
   );
@@ -226,7 +226,7 @@ function BuyButton({
   }
   if (!status.signedIn) {
     return (
-      <a href={loginHref(pathname)} className={style}>
+      <a href={loginHref(pathname, "pricing")} className={style}>
         {t.pricing.loginToBuy}
       </a>
     );

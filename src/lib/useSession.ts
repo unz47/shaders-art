@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { LoginReason } from "@/lib/loginReason";
 
 export interface SessionUser {
   email: string | null;
@@ -40,7 +41,10 @@ export function useSession(): SessionState {
   return state;
 }
 
-/** ログイン画面へ。戻ってきたら今のページに戻す */
-export function loginHref(returnTo: string): string {
-  return `/api/auth/login?returnTo=${encodeURIComponent(returnTo)}`;
+/**
+ * ログイン画面へ。戻ってきたら今のページに戻す。
+ * reason は、何をしようとしてログインに送られたか(ログインの手前で離れた人を数えるため。lib/loginReason)
+ */
+export function loginHref(returnTo: string, reason: LoginReason): string {
+  return `/api/auth/login?${new URLSearchParams({ returnTo, reason })}`;
 }

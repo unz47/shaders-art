@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { type LoginReason, parseLoginReason } from "../loginReason";
 
 // Cognito Hosted UI との Authorization Code + PKCE フローの部品。
 // next/* に依存しない純粋な関数だけをここに置く(テストしやすくするため)。
@@ -42,6 +43,8 @@ export interface PendingLogin {
   state: string;
   verifier: string;
   returnTo: string;
+  /** 何をしようとしてログインに来たか(lib/loginReason)。ログインし終えたときのログに使う */
+  reason: LoginReason | "other";
 }
 
 export function encodePendingLogin(pending: PendingLogin): string {
@@ -53,7 +56,12 @@ export function decodePendingLogin(value: string | undefined): PendingLogin | nu
   try {
     const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as Partial<PendingLogin>;
     if (typeof parsed.state !== "string" || typeof parsed.verifier !== "string") return null;
-    return { state: parsed.state, verifier: parsed.verifier, returnTo: safeReturnTo(parsed.returnTo) };
+    return {
+      state: parsed.state,
+      verifier: parsed.verifier,
+      returnTo: safeReturnTo(parsed.returnTo),
+      reason: parseLoginReason(parsed.reason),
+    };
   } catch {
     return null;
   }

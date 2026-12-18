@@ -24,8 +24,15 @@ describe("safeReturnTo", () => {
 
 describe("pending login cookie", () => {
   it("往復できる", () => {
-    const pending = { state: "s", verifier: "v", returnTo: "/edit" };
+    const pending = { state: "s", verifier: "v", returnTo: "/edit", reason: "publish" as const };
     expect(decodePendingLogin(encodePendingLogin(pending))).toEqual(pending);
+  });
+
+  it("理由が無い・知らない値なら other(この版より前に作られたクッキーでもログインできる)", () => {
+    const old = Buffer.from(JSON.stringify({ state: "s", verifier: "v", returnTo: "/edit" })).toString("base64url");
+    expect(decodePendingLogin(old)?.reason).toBe("other");
+    const odd = Buffer.from(JSON.stringify({ state: "s", verifier: "v", returnTo: "/", reason: "<script>" })).toString("base64url");
+    expect(decodePendingLogin(odd)?.reason).toBe("other");
   });
 
   it("壊れた値や欠けた値は null", () => {

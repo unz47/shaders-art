@@ -57,6 +57,7 @@ import { useFullscreen } from "@/lib/useFullscreen";
 import { diffLines, diffStats } from "@/lib/lineDiff";
 import { loginHref, useSession } from "@/lib/useSession";
 import { submitWork } from "@/lib/works";
+import type { LoginReason } from "@/lib/loginReason";
 
 // 仕様: Figma "Edit / Desktop 1440"(node 63:421、エラー状態は 65:429)
 // WorkDetail(/s/[slug])と同じ「左にコード・右に描画」の構えだが、こちらは
@@ -663,14 +664,14 @@ export default function EditPage() {
   // 使える扱いにして、可否はサーバー(またはモック)の応答に任せる
   const aiAccess: AiAccess = session.status !== "ready" ? "loading" : session.configured && !loggedIn ? "login" : "ready";
 
-  function goToLogin() {
+  function goToLogin(reason: LoginReason) {
     writeDraft(code);
-    window.location.assign(loginHref(localize("/edit")));
+    window.location.assign(loginHref(localize("/edit"), reason));
   }
 
   function handleProceed() {
     if (!loggedIn) {
-      goToLogin();
+      goToLogin("publish");
       return;
     }
     setSubmitErrors([]);
@@ -701,7 +702,7 @@ export default function EditPage() {
       }
       // セッションが切れていたら、下書きを残したままログインし直してもらう
       if (result.status === 401) {
-        goToLogin();
+        goToLogin("publish");
         return;
       }
       // サーバーが理由を返さなかったときは、ステータスだけでも伝える
@@ -830,7 +831,7 @@ export default function EditPage() {
             pendingTurnId={proposal?.turnId ?? null}
             access={aiAccess}
             heightRatio={aiPanelRatio}
-            onLogin={goToLogin}
+            onLogin={() => goToLogin("ai")}
             onPropose={handlePropose}
             onApply={handleApplyProposal}
             onReject={handleRejectProposal}

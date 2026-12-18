@@ -131,7 +131,7 @@ export function Header({
           {session.status === "ready" && session.user && <AccountMenu user={session.user} />}
           {session.status === "ready" && session.configured && !session.user && (
             // Route Handler へのフルページ遷移なので <Link> ではなく <a>
-            <a href={loginHref(localize(pathname))} className={buttonVariants({ variant: "primary", size: "sm" })}>
+            <a href={loginHref(localize(pathname), "header")} className={buttonVariants({ variant: "primary", size: "sm" })}>
               Sign in
             </a>
           )}
