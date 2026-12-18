@@ -29,7 +29,7 @@ export const ja = {
       "GLSL のフラグメントシェーダーを書いて、ブラウザでそのまま動かし、作品として展示できるギャラリー。0 から学べる全 30 回のコースつき。",
     work: (author: string, bytes: number) => `${author} の GLSL シェーダー(${bytes} bytes)。shaders.art でそのまま動かして見られます。`,
     /** トップの title(サイト名の後ろに付く「— shaders.art」は付けない) */
-    homeTitle: "shaders.art — ブラウザで GLSL シェーダーを書いて展示する。0 から学べる無料講座つき",
+    homeTitle: "shaders.art — シェーダーアートのギャラリーと GLSL エディタ。0 から学べる無料講座つき",
     works:
       "shaders.art に投稿された GLSL フラグメントシェーダーの一覧。カードに乗せると動きます。新しい順・お気に入りの多い順・コードの短い順に並べ替えられます。",
     editTitle: "シェーダーエディタ",
@@ -467,7 +467,8 @@ export const ja = {
     notFound: "この作品は見つかりませんでした",
   },
   learn: {
-    metaTitle: "Learn — シェーダーを 0 から学ぶ",
+    metaTitle: "GLSL シェーダー入門: 0 から学ぶ無料の全 30 回",
+    lessonTitle: (title: string) => `${title} — GLSL シェーダー入門`,
     eyebrow: "Learn",
     title: "シェーダーを 0 から学ぶ",
     intro:

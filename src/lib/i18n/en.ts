@@ -29,7 +29,7 @@ export const en: Dictionary = {
       "A museum of fragment shaders. Write GLSL in the browser, watch it run live, and publish it to the gallery. Includes a free 30-lesson course from zero.",
     work: (author: string, bytes: number) => `A GLSL shader by ${author} (${bytes} bytes). Watch it run live on shaders.art.`,
     /** トップの title(サイト名の後ろに付く「— shaders.art」は付けない) */
-    homeTitle: "shaders.art — write GLSL shaders in your browser and learn them from zero",
+    homeTitle: "shaders.art — shader art gallery & GLSL editor, with a free course from zero",
     works:
       "Every GLSL fragment shader published on shaders.art. Hover a card to play it; sort by newest, most favorited, or shortest code.",
     editTitle: "Shader editor",
@@ -462,7 +462,9 @@ export const en: Dictionary = {
     notFound: "This work wasn’t found",
   },
   learn: {
-    metaTitle: "Learn — shaders from zero",
+    metaTitle: "GLSL shader tutorial: 30 free lessons from zero",
+    /** 各回の title(後ろに「— shaders.art」が付く)。技法の名前に「GLSL」と「shader」を添えて、検索の言葉に合わせる */
+    lessonTitle: (title: string) => `${title} — GLSL shader tutorial`,
     eyebrow: "Learn",
     title: "Learn shaders from zero",
     intro:
