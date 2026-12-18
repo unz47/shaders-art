@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: PageProps<"/learn/[slug]">): 
   return pageMetadata({
     locale,
     path: `/learn/${lesson.slug}`,
-    title: `${lesson.title} — Learn`,
+    title: t.learn.lessonTitle(lesson.title),
     description: lessonDescription(lesson, locale, t),
     type: "article",
   });
