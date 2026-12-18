@@ -295,6 +295,34 @@ CloudFront のドメインは作り直さない限り変わらない。独自ド
 
 Cognito の確認メールは既定の送信元(1 日 50 通まで)で送っている。利用者が増えたら SES に切り替える。
 
+### Google でログイン
+
+メールアドレスで登録するほかに、Google でもログインできる(`infra/cdk.json` の `context.googleSignIn`)。
+Cognito のログイン画面に「Continue with Google」が出る。Google で入った人にも Cognito が同じ形のトークンを出すので、サイトの側は区別しない。
+
+初めて有効にするとき(または鍵を作り直したとき):
+
+1. Google Cloud の「API とサービス」→「OAuth 同意画面」で、外部向けのアプリを作り、本番環境にする(スコープは openid・email・profile だけなので審査は要らない)
+2. 「認証情報」→「OAuth クライアント ID」を、種類「ウェブ アプリケーション」で作る
+   - 承認済みの JavaScript 生成元: `https://shaders-art-<AWS のアカウント ID>.auth.ap-northeast-1.amazoncognito.com`
+   - 承認済みのリダイレクト URI: 上のドメイン + `/oauth2/idpresponse`
+3. クライアント ID と秘密を Secrets Manager に入れる。秘密がシェルの履歴に残らないよう、貼り付けて読み込む
+
+   ```sh
+   read -r "GOOGLE_CLIENT_ID?Client ID: "; read -rs "GOOGLE_CLIENT_SECRET?Client secret: "; echo
+   aws secretsmanager create-secret --region ap-northeast-1 --name shaders-art/google-oauth \
+     --secret-string "$(jq -n --arg id "$GOOGLE_CLIENT_ID" --arg s "$GOOGLE_CLIENT_SECRET" '{clientId: $id, clientSecret: $s}')"
+   unset GOOGLE_CLIENT_SECRET
+   ```
+
+   鍵を作り直したときは `create-secret` を `put-secret-value --secret-id shaders-art/google-oauth` に変えて、もう一度デプロイする
+4. デプロイする(秘密が無いままデプロイすると、CloudFormation が失敗して元に戻る)
+
+- 秘密は CloudFormation の動的参照で渡すので、テンプレートにも `cdk.out` にも値は残らない(`infra/lib/auth.ts`)
+- `email_verified` も Google から写す。運営かどうかは確認済みのメールアドレスで決めているので(`src/lib/moderation` の `isAdmin`)、
+  運営のメールアドレスの Google アカウントで入れば、運営として扱われる
+- 同じメールアドレスでも、メールで登録したアカウントと Google で入ったアカウントは別のユーザーになる(お気に入りや作品はつながらない)
+
 ### 独自ドメイン(shaders-art.com)
 
 1. ドメインを買い、Route 53 にホストゾーンを用意する。Route 53 で買えばホストゾーンは自動で作られる。
