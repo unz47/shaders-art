@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avatarBackground, avatarHue, avatarInitial } from "./avatar";
+import { avatarBackground, avatarHue, avatarImageUrl, avatarInitial } from "./avatar";
 
 describe("avatarInitial", () => {
   it("メールアドレスの頭文字を大文字で返す", () => {
@@ -32,5 +32,29 @@ describe("avatarHue", () => {
 describe("avatarBackground", () => {
   it("大文字小文字や前後の空白が違っても同じ色になる", () => {
     expect(avatarBackground("Alice@Example.com ")).toBe(avatarBackground("alice@example.com"));
+  });
+});
+
+describe("avatarImageUrl", () => {
+  it("https の Google のプロフィール画像だけを通す", () => {
+    const url = "https://lh3.googleusercontent.com/a/ACg8ocJ=s96-c";
+    expect(avatarImageUrl(url)).toBe(url);
+  });
+
+  it("ほかのホスト・http・壊れた値・文字列でない値は null", () => {
+    for (const value of [
+      "https://example.com/me.png",
+      "http://lh3.googleusercontent.com/a/x",
+      "https://googleusercontent.com.evil.example/a",
+      "javascript:alert(1)",
+      "not a url",
+      "",
+      null,
+      undefined,
+      42,
+      `https://lh3.googleusercontent.com/${"a".repeat(3000)}`,
+    ]) {
+      expect(avatarImageUrl(value)).toBeNull();
+    }
   });
 });
