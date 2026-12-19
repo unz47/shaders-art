@@ -79,7 +79,12 @@ export class Auth extends Construct {
           scopes: ["openid", "email", "profile"],
           // email_verified も写す。運営かどうかは「確認済みのメールアドレス」で決めている(src/lib/moderation の isAdmin)。
           // Google が確認済みと言うアドレスなら、Cognito で確認したのと同じに扱ってよい
-          attributeMapping: { email: ProviderAttribute.GOOGLE_EMAIL, emailVerified: ProviderAttribute.GOOGLE_EMAIL_VERIFIED },
+          // picture はヘッダーのアバターに出す(src/lib/avatar の avatarImageUrl で Google の画像だけを通す)
+          attributeMapping: {
+            email: ProviderAttribute.GOOGLE_EMAIL,
+            emailVerified: ProviderAttribute.GOOGLE_EMAIL_VERIFIED,
+            profilePicture: ProviderAttribute.GOOGLE_PICTURE,
+          },
         })
       : undefined;
 

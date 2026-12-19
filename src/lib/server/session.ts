@@ -2,6 +2,7 @@ import { CognitoJwtVerifier } from "aws-jwt-verify";
 import { cookies } from "next/headers";
 import type { NextRequest } from "next/server";
 import { type AuthConfig, getAuthConfig, requestTokens, TokenEndpointError, type TokenResponse } from "./oauth";
+import { avatarImageUrl } from "../avatar";
 
 // セッション = Cognito の ID トークン(httpOnly クッキー)。期限が切れていたら
 // リフレッシュトークンで取り直す。cookies() に書き込むので、Route Handler からだけ呼ぶこと。
@@ -25,6 +26,8 @@ export interface Session {
   email: string | null;
   /** メールアドレスが確認済みか。運営や上限なしの判定では、確認済みのアドレスだけを信じる(lib/moderation の isAdmin) */
   emailVerified: boolean;
+  /** Google でログインした人のプロフィール画像(lib/avatar の avatarImageUrl を通したもの)。無ければ null */
+  picture: string | null;
 }
 
 type CookieJar = Awaited<ReturnType<typeof cookies>>;
@@ -47,6 +50,7 @@ export async function verifyIdToken(cfg: AuthConfig, token: string): Promise<Ses
     email: typeof payload.email === "string" ? payload.email : null,
     // Cognito は真偽値で入れるが、IdP によっては文字列の "true" になる
     emailVerified: String(payload.email_verified) === "true",
+    picture: avatarImageUrl(payload.picture),
   };
 }
 

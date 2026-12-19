@@ -5,6 +5,8 @@ import type { LoginReason } from "@/lib/loginReason";
 
 export interface SessionUser {
   email: string | null;
+  /** Google のプロフィール画像。無ければ null(メールで登録した人) */
+  picture?: string | null;
 }
 
 export type SessionState =

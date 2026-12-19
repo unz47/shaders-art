@@ -161,6 +161,8 @@ function AccountMenu({ user }: { user: SessionUser }) {
         >
           <Avatar
             size="sm"
+            src={user.picture ?? undefined}
+            alt=""
             fallback={avatarInitial(user.email)}
             className="text-white"
             style={{ backgroundImage: avatarBackground(user.email) }}
