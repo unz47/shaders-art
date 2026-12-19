@@ -2,8 +2,11 @@
 // 画像が無い人(メールで登録した人)と、画像を読み込めないときは、メールアドレスの頭文字と、
 // メールアドレスから決まるグラデーションで描く(同じ人なら毎回同じ色になる)。
 
-/** Google のプロフィール画像を置いているホスト(lh3.googleusercontent.com など) */
-const GOOGLE_AVATAR_HOST = /(^|\.)googleusercontent\.com$/;
+/**
+ * Google のプロフィール画像を置いているホスト(lh3.googleusercontent.com など)。
+ * googleusercontent.com のほかのサブドメインには、Drive などに利用者が上げた任意の内容も置かれるので通さない
+ */
+const GOOGLE_AVATAR_HOST = /^lh\d+\.googleusercontent\.com$/;
 
 /**
  * ID トークンの picture から、アバターに出してよい画像の URL を返す。出せなければ null。

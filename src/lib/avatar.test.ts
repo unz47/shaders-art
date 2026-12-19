@@ -46,6 +46,8 @@ describe("avatarImageUrl", () => {
       "https://example.com/me.png",
       "http://lh3.googleusercontent.com/a/x",
       "https://googleusercontent.com.evil.example/a",
+      "https://doc-0s-docs.googleusercontent.com/docs/x",
+      "https://googleusercontent.com/a/x",
       "javascript:alert(1)",
       "not a url",
       "",
