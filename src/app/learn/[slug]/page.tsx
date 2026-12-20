@@ -15,6 +15,7 @@ import { lessonDescription } from "@/lib/learn/describe";
 import { type LocalizedBlock, type LocalizedLesson, localizeLesson } from "@/lib/learn/localize";
 import { pageMetadata } from "@/lib/site";
 import { lessonData } from "@/lib/structuredData";
+import { lessonSearchTitle } from "@/lib/learn/searchTerms";
 
 // /learn/{slug} … 学習の 1 回分。本文はサーバーで見る人の言語に絞って描き、書き換えられるコード(playground)と
 // 課題(exercise)だけをブラウザの部品にする。
@@ -29,7 +30,8 @@ export async function generateMetadata({ params }: PageProps<"/learn/[slug]">): 
   return pageMetadata({
     locale,
     path: `/learn/${lesson.slug}`,
-    title: t.learn.lessonTitle(lesson.title),
+    // 見出しは変えず、検索結果の題名にだけ技法の名前を添える(lib/learn/searchTerms)
+    title: t.learn.lessonTitle(lessonSearchTitle(lesson.slug, lesson.title, locale)),
     description: lessonDescription(lesson, locale, t),
     type: "article",
   });
