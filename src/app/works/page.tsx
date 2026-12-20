@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { JsonLd } from "@/components/JsonLd";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { scanAllWorks, toPublicWork } from "@/lib/server/db";
 import { pageMetadata } from "@/lib/site";
+import { worksData } from "@/lib/structuredData";
 import type { WorkSummary } from "@/lib/works";
 import { parsePage, parseQuery, parseSort, queryWorks, type WorksPage as Page } from "@/lib/worksQuery";
 import { WorksBrowser } from "./WorksBrowser";
@@ -26,7 +28,18 @@ export default async function WorksPage({ searchParams }: PageProps<"/works">) {
   const sort = parseSort(first(params.sort));
   const page = parsePage(first(params.page));
   const q = parseQuery(first(params.q));
-  return <WorksBrowser sort={sort} page={page} q={q} initial={await readWorks({ sort, page, q })} />;
+  const [initial, locale, t] = await Promise.all([readWorks({ sort, page, q }), getLocale(), getDictionary()]);
+  return (
+    <>
+      {/* 構造化データは、正規の URL(/works)と同じ中身のとき(新しい順の 1 ページ目)だけ付ける。
+          並び替えや 2 ページ目以降は正規の URL が /works のままなので、付けると同じ URL の中身が揺れて見える。
+          検索結果は検索エンジンに載せないので付けない */}
+      {!q && sort === "new" && page === 1 && initial && initial.items.length > 0 && (
+        <JsonLd data={worksData(locale, t, initial.items)} />
+      )}
+      <WorksBrowser sort={sort} page={page} q={q} initial={initial} />
+    </>
+  );
 }
 
 async function readWorks(query: Parameters<typeof queryWorks>[1]): Promise<Page<WorkSummary> | null> {

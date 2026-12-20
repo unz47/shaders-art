@@ -11,6 +11,7 @@ import type { Work } from "@/lib/works";
 //   /learn   … Course(無料・オンライン・初心者向け)と、30 回分の LearningResource
 //   各回     … LearningResource(Course の一部)とパンくず
 //   作品     … SoftwareSourceCode(GLSL)とパンくず
+//   /works   … CollectionPage と、そのページに並ぶ作品の ItemList(検索結果のページには付けない)
 
 const CONTEXT = "https://schema.org";
 
@@ -126,6 +127,41 @@ export function workData(locale: Locale, work: Pick<Work, "slug" | "title" | "au
       breadcrumbs([
         { name: SITE_NAME, url: absoluteUrl(locale, "/") },
         { name: work.title, url },
+      ]),
+    ],
+  };
+}
+
+/**
+ * 作品の一覧(/works)。そのページに並んでいる作品を、順番つきの一覧(ItemList)として渡す。
+ * 検索エンジンや AI が、一覧のページから個々の作品のページへたどれるようにする
+ */
+export function worksData(locale: Locale, t: Dictionary, works: Pick<Work, "slug" | "title" | "author">[]) {
+  const url = absoluteUrl(locale, "/works");
+  return {
+    "@context": CONTEXT,
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        name: t.works.title,
+        description: t.meta.works,
+        url,
+        inLanguage: locale,
+        isPartOf: { "@type": "WebSite", name: SITE_NAME, url: absoluteUrl(locale, "/") },
+        mainEntity: {
+          "@type": "ItemList",
+          numberOfItems: works.length,
+          itemListElement: works.map((work, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            url: absoluteUrl(locale, `/s/${work.slug}`),
+            name: `${work.title} by ${work.author || "Anonymous"}`,
+          })),
+        },
+      },
+      breadcrumbs([
+        { name: SITE_NAME, url: absoluteUrl(locale, "/") },
+        { name: t.works.title, url },
       ]),
     ],
   };
