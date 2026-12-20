@@ -4,6 +4,7 @@ import { isAdmin, isPublicWork } from "@/lib/moderation";
 import { toPublicWork } from "@/lib/server/db";
 import { deleteWork, getWorkRow, hasReported, setVisibility } from "@/lib/server/moderation";
 import { getSession, isSameOriginRequest } from "@/lib/server/session";
+import { notifyIndexNow } from "@/lib/server/indexNow";
 
 // infra/functions/works.ts(API Gateway + Lambda版)から移植。
 // GET    /api/works/:slug → Work(source を含む)+ viewer(見ている人との関係)、無ければ 404
@@ -50,8 +51,15 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/works/
   if (visibility !== "public" && visibility !== "private") {
     return NextResponse.json({ message: t.api.badRequest }, { status: 400 });
   }
+  // 変える前の行(検索エンジンに知らせるかを決めるため)
+  const before = await getWorkRow(slug);
   // 本人の作品でなければ、無いのと同じに扱う(他人の作品の有無を知らせない)
   if (!(await setVisibility(slug, session.sub, visibility))) return notFound();
+  // 公開になった、または公開だったものが見えなくなったときだけ検索エンジンに知らせる。
+  // 一度も公開されていない作品の URL(タイトルを含む)は外に出さない
+  const wasPublic = before !== null && isPublicWork(before);
+  const nowPublic = before !== null && isPublicWork({ ...before, visibility });
+  if (wasPublic || nowPublic) await notifyIndexNow(slug);
   return NextResponse.json({ visibility }, { headers: NO_STORE });
 }
 
@@ -63,7 +71,10 @@ export async function DELETE(request: NextRequest, ctx: RouteContext<"/api/works
   if (!session) return NextResponse.json({ message: t.api.loginNeeded }, { status: 401 });
 
   // 運営はどの作品でも消せる。それ以外は本人の作品だけ
+  const before = await getWorkRow(slug);
   const ok = await deleteWork(slug, isAdmin(session) ? undefined : session.sub);
   if (!ok) return notFound();
+  // 公開だった作品が消えたときだけ知らせる(非公開の作品の URL は外に出さない)
+  if (before !== null && isPublicWork(before)) await notifyIndexNow(slug);
   return new NextResponse(null, { status: 204, headers: NO_STORE });
 }
