@@ -31,8 +31,12 @@ export default async function WorksPage({ searchParams }: PageProps<"/works">) {
   const [initial, locale, t] = await Promise.all([readWorks({ sort, page, q }), getLocale(), getDictionary()]);
   return (
     <>
-      {/* 検索結果は検索エンジンに載せないので、構造化データも付けない(並び替えとページ違いは /works と同じページ) */}
-      {!q && initial && initial.items.length > 0 && <JsonLd data={worksData(locale, t, initial.items)} />}
+      {/* 構造化データは、正規の URL(/works)と同じ中身のとき(新しい順の 1 ページ目)だけ付ける。
+          並び替えや 2 ページ目以降は正規の URL が /works のままなので、付けると同じ URL の中身が揺れて見える。
+          検索結果は検索エンジンに載せないので付けない */}
+      {!q && sort === "new" && page === 1 && initial && initial.items.length > 0 && (
+        <JsonLd data={worksData(locale, t, initial.items)} />
+      )}
       <WorksBrowser sort={sort} page={page} q={q} initial={initial} />
     </>
   );
