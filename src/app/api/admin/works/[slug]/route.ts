@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isAdmin } from "@/lib/moderation";
-import { hideWork, restoreWork } from "@/lib/server/moderation";
+import { isAdmin, isPublicWork } from "@/lib/moderation";
+import { getWorkRow, hideWork, restoreWork } from "@/lib/server/moderation";
 import { getSession, isSameOriginRequest } from "@/lib/server/session";
 import { notifyIndexNow } from "@/lib/server/indexNow";
 
@@ -22,8 +22,13 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/admin/w
   const action = body?.action;
   if (action !== "hide" && action !== "restore") return NextResponse.json({ message: "bad request" }, { status: 400 });
 
+  const before = await getWorkRow(slug);
   const ok = action === "hide" ? await hideWork(slug) : await restoreWork(slug);
   if (!ok) return NextResponse.json({ message: "not found" }, { status: 404 });
-  await notifyIndexNow(slug);
+  // 公開だった作品を隠した・戻して公開になったときだけ知らせる(非公開の作品の URL は外に出さない)
+  const notify =
+    before !== null &&
+    (action === "hide" ? isPublicWork(before) : isPublicWork({ ...before, hiddenBy: undefined }));
+  if (notify) await notifyIndexNow(slug);
   return NextResponse.json({ ok: true });
 }

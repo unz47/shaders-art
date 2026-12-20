@@ -51,10 +51,15 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/works/
   if (visibility !== "public" && visibility !== "private") {
     return NextResponse.json({ message: t.api.badRequest }, { status: 400 });
   }
+  // 変える前の行(検索エンジンに知らせるかを決めるため)
+  const before = await getWorkRow(slug);
   // 本人の作品でなければ、無いのと同じに扱う(他人の作品の有無を知らせない)
   if (!(await setVisibility(slug, session.sub, visibility))) return notFound();
-  // 公開になった・非公開になった、のどちらも検索エンジンに知らせる(非公開のページは noindex になる)
-  await notifyIndexNow(slug);
+  // 公開になった、または公開だったものが見えなくなったときだけ検索エンジンに知らせる。
+  // 一度も公開されていない作品の URL(タイトルを含む)は外に出さない
+  const wasPublic = before !== null && isPublicWork(before);
+  const nowPublic = before !== null && isPublicWork({ ...before, visibility });
+  if (wasPublic || nowPublic) await notifyIndexNow(slug);
   return NextResponse.json({ visibility }, { headers: NO_STORE });
 }
 
@@ -66,8 +71,10 @@ export async function DELETE(request: NextRequest, ctx: RouteContext<"/api/works
   if (!session) return NextResponse.json({ message: t.api.loginNeeded }, { status: 401 });
 
   // 運営はどの作品でも消せる。それ以外は本人の作品だけ
+  const before = await getWorkRow(slug);
   const ok = await deleteWork(slug, isAdmin(session) ? undefined : session.sub);
   if (!ok) return notFound();
-  await notifyIndexNow(slug);
+  // 公開だった作品が消えたときだけ知らせる(非公開の作品の URL は外に出さない)
+  if (before !== null && isPublicWork(before)) await notifyIndexNow(slug);
   return new NextResponse(null, { status: 204, headers: NO_STORE });
 }
