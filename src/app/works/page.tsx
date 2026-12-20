@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { JsonLd } from "@/components/JsonLd";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { scanAllWorks, toPublicWork } from "@/lib/server/db";
 import { pageMetadata } from "@/lib/site";
+import { worksData } from "@/lib/structuredData";
 import type { WorkSummary } from "@/lib/works";
 import { parsePage, parseQuery, parseSort, queryWorks, type WorksPage as Page } from "@/lib/worksQuery";
 import { WorksBrowser } from "./WorksBrowser";
@@ -26,7 +28,14 @@ export default async function WorksPage({ searchParams }: PageProps<"/works">) {
   const sort = parseSort(first(params.sort));
   const page = parsePage(first(params.page));
   const q = parseQuery(first(params.q));
-  return <WorksBrowser sort={sort} page={page} q={q} initial={await readWorks({ sort, page, q })} />;
+  const [initial, locale, t] = await Promise.all([readWorks({ sort, page, q }), getLocale(), getDictionary()]);
+  return (
+    <>
+      {/* 検索結果は検索エンジンに載せないので、構造化データも付けない(並び替えとページ違いは /works と同じページ) */}
+      {!q && initial && initial.items.length > 0 && <JsonLd data={worksData(locale, t, initial.items)} />}
+      <WorksBrowser sort={sort} page={page} q={q} initial={initial} />
+    </>
+  );
 }
 
 async function readWorks(query: Parameters<typeof queryWorks>[1]): Promise<Page<WorkSummary> | null> {
