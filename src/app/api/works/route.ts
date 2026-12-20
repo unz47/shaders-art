@@ -7,6 +7,7 @@ import { db, scanAllWorks, tableName, toPublicWork } from "@/lib/server/db";
 import { getSession, isSameOriginRequest } from "@/lib/server/session";
 import { slugify, validateSubmission } from "@/lib/submission";
 import { parsePage, parseQuery, parseSort, queryWorks } from "@/lib/worksQuery";
+import { notifyIndexNow } from "@/lib/server/indexNow";
 
 // GET  /api/works?sort=new|popular|short&page=N&q=検索語 → { items, page, pageCount, total }
 //      公開作品を(q があれば絞り込んで)並べて 24 件ずつ返す(lib/worksQuery)。一覧もホバー再生用に source を含む
@@ -69,6 +70,8 @@ export async function POST(request: NextRequest) {
           ConditionExpression: "attribute_not_exists(slug)",
         }),
       );
+      // 公開の作品は、検索エンジンにすぐ知らせる(lib/server/indexNow)
+      if (submission.visibility === "public") await notifyIndexNow(slug);
       return NextResponse.json({ slug }, { status: 201 });
     } catch (error) {
       if (error instanceof ConditionalCheckFailedException) continue;

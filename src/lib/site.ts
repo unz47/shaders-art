@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LOCALES, type Locale, localePath } from "@/lib/i18n/locale";
+import { LOCALES, type Locale, localePath } from "./i18n/locale";
 
 // このサイトの公開オリジン(末尾の / なし)。サイトマップ・robots.txt・リンクのカード(metadataBase)で使う。
 // 本番は CDK が SITE_URL を Lambda に渡す(infra/lib/nextjs-site.ts)。ビルド時や手元では本番のドメインにしておく

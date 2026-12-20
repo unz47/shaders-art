@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isAdmin } from "@/lib/moderation";
 import { hideWork, restoreWork } from "@/lib/server/moderation";
 import { getSession, isSameOriginRequest } from "@/lib/server/session";
+import { notifyIndexNow } from "@/lib/server/indexNow";
 
 // POST /api/admin/works/:slug { action: "hide" | "restore" }(運営だけ)→ 200 { ok: true }
 //   hide    … 運営が非公開にする(作者が公開にしていても出さない)
@@ -23,5 +24,6 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/admin/w
 
   const ok = action === "hide" ? await hideWork(slug) : await restoreWork(slug);
   if (!ok) return NextResponse.json({ message: "not found" }, { status: 404 });
+  await notifyIndexNow(slug);
   return NextResponse.json({ ok: true });
 }

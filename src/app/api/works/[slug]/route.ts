@@ -4,6 +4,7 @@ import { isAdmin, isPublicWork } from "@/lib/moderation";
 import { toPublicWork } from "@/lib/server/db";
 import { deleteWork, getWorkRow, hasReported, setVisibility } from "@/lib/server/moderation";
 import { getSession, isSameOriginRequest } from "@/lib/server/session";
+import { notifyIndexNow } from "@/lib/server/indexNow";
 
 // infra/functions/works.ts(API Gateway + Lambda版)から移植。
 // GET    /api/works/:slug → Work(source を含む)+ viewer(見ている人との関係)、無ければ 404
@@ -52,6 +53,8 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/works/
   }
   // 本人の作品でなければ、無いのと同じに扱う(他人の作品の有無を知らせない)
   if (!(await setVisibility(slug, session.sub, visibility))) return notFound();
+  // 公開になった・非公開になった、のどちらも検索エンジンに知らせる(非公開のページは noindex になる)
+  await notifyIndexNow(slug);
   return NextResponse.json({ visibility }, { headers: NO_STORE });
 }
 
@@ -65,5 +68,6 @@ export async function DELETE(request: NextRequest, ctx: RouteContext<"/api/works
   // 運営はどの作品でも消せる。それ以外は本人の作品だけ
   const ok = await deleteWork(slug, isAdmin(session) ? undefined : session.sub);
   if (!ok) return notFound();
+  await notifyIndexNow(slug);
   return new NextResponse(null, { status: 204, headers: NO_STORE });
 }
