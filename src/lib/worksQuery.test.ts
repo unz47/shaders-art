@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Work } from "./works";
 import {
+  relatedWorks,
   matchesQuery,
   parsePage,
   parseQuery,
@@ -153,6 +154,41 @@ describe("queryWorks", () => {
     const result = queryWorks(works, { sort: "new", page: 1, q: "plasma" });
     expect(slugs(result.items)).toEqual(["b", "a"]);
     expect(result).toMatchObject({ total: 2, pageCount: 1 });
+  });
+});
+
+describe("relatedWorks", () => {
+  const current = work("current", { tags: ["noise", "fbm"] });
+
+  it("同じタグの多い順に並べ、タグの重ならない作品で残りを埋める", () => {
+    const all = [
+      current,
+      work("none", { tags: ["grid"], favoriteCount: 9 }),
+      work("one", { tags: ["noise"] }),
+      work("two", { tags: ["fbm", "noise", "night"] }),
+    ];
+    expect(slugs(relatedWorks(all, current))).toEqual(["two", "one", "none"]);
+  });
+
+  it("重なりが同じ数なら、お気に入りの多い順、新しい順", () => {
+    const all = [
+      work("old", { tags: ["noise"], createdAt: "2026-01-01" }),
+      work("new", { tags: ["noise"], createdAt: "2026-02-01" }),
+      work("liked", { tags: ["noise"], createdAt: "2025-01-01", favoriteCount: 1 }),
+    ];
+    expect(slugs(relatedWorks(all, current))).toEqual(["liked", "new", "old"]);
+  });
+
+  it("自分自身と、公開していない作品は出さず、max 個までにする", () => {
+    const all = [
+      current,
+      work("private", { tags: ["noise", "fbm"], visibility: "private" }),
+      ...["a", "b", "c", "d", "e"].map((slug) => work(slug)),
+    ];
+    const result = slugs(relatedWorks(all, current));
+    expect(result).toHaveLength(4);
+    expect(result).not.toContain("current");
+    expect(result).not.toContain("private");
   });
 });
 

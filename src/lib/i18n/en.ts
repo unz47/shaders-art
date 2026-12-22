@@ -94,6 +94,8 @@ export const en: Dictionary = {
   work: {
     /** 作品ページの下に出す、この作品の技法を学べる回(lib/learn/workLessons) */
     learnTechniques: "Learn the techniques in this work",
+    /** 作品ページの下に出す、ほかの作品(lib/worksQuery の relatedWorks) */
+    moreWorks: "More works",
     loading: "Loading…",
     notFound: "This work wasn’t found.",
     visibility: "Visibility",

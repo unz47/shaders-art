@@ -3,7 +3,8 @@ import { cache } from "react";
 import { JsonLd } from "@/components/JsonLd";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { isPublicWork } from "@/lib/moderation";
-import { toPublicWork } from "@/lib/server/db";
+import { scanAllWorks, toPublicWork } from "@/lib/server/db";
+import { memoFor } from "@/lib/server/memo";
 import { getWorkRow } from "@/lib/server/moderation";
 import { workCardImage } from "@/lib/server/workCards";
 import { pageMetadata } from "@/lib/site";
@@ -11,7 +12,8 @@ import { workData } from "@/lib/structuredData";
 import { localizedDescription } from "@/lib/workDescription";
 import { localizeLesson, type LessonLink } from "@/lib/learn/localize";
 import { lessonsForTags } from "@/lib/learn/workLessons";
-import type { Work } from "@/lib/works";
+import type { Work, WorkSummary } from "@/lib/works";
+import { relatedWorks } from "@/lib/worksQuery";
 import { WorkDetail } from "./WorkDetail";
 
 // SSR なので slug は全部リクエスト時に解決する(投稿された作品もそのまま開ける)。
@@ -59,6 +61,20 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   });
 }
 
+// 作品ページはいちばん外から直接来られるページなので、開くたびに表の全体を読まないよう 60 秒だけ覚えておく。
+// そのあいだに非公開になった作品は、並んでいても開けば「見つかりません」になる
+const readWorks = memoFor(scanAllWorks, 60_000);
+
+/** この作品の次に見てもらう、ほかの作品。読めなければ出さないだけで、作品ページはそのまま出す */
+async function getRelatedWorks(work: Work): Promise<WorkSummary[]> {
+  try {
+    return relatedWorks(await readWorks(), work).map(toPublicWork);
+  } catch (error) {
+    console.error("related works", error);
+    return [];
+  }
+}
+
 function oneLine(value: unknown, max: number): string {
   return typeof value === "string" ? value.replace(/[\r\n\u2028\u2029]+/g, " ").trim().slice(0, max) : "";
 }
@@ -73,10 +89,12 @@ export default async function WorkPage({ params }: Params) {
         return lesson ? [{ slug: lesson.slug, number: lesson.number, title: lesson.title }] : [];
       })
     : [];
+  const related = work ? await getRelatedWorks(work) : [];
   return (
     <>
       {work && <JsonLd data={workData(locale, work)} />}
-      <WorkDetail slug={slug} initial={work} lessons={lessons} />
+      {/* 「ほかの作品」から次の作品ページへ移ったとき、前の作品の状態を残さないよう slug ごとに作り直す */}
+      <WorkDetail key={slug} slug={slug} initial={work} lessons={lessons} related={related} />
     </>
   );
 }

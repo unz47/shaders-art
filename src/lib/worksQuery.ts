@@ -104,6 +104,29 @@ export function queryWorks<T extends Work>(
   };
 }
 
+// ---- 作品ページの「ほかの作品」----
+
+/** 作品ページの下に並べる、ほかの作品の数 */
+export const RELATED_WORKS_COUNT = 4;
+
+/**
+ * 作品ページに出す、ほかの公開作品を選ぶ。同じタグが多い順、同じ数ならお気に入りの多い順、新しい順。
+ * タグが 1 つも重ならない作品も後ろに続けて、珍しいタグの作品でもページが行き止まりにならないようにする
+ */
+export function relatedWorks<T extends Work>(
+  all: T[],
+  current: Pick<Work, "slug" | "tags">,
+  max = RELATED_WORKS_COUNT,
+): T[] {
+  const tags = new Set(current.tags);
+  const shared = (work: Work) => new Set(work.tags.filter((tag) => tags.has(tag))).size;
+  const others = all.filter((work) => isPublicWork(work) && work.slug !== current.slug);
+  // sort は安定なので、先に popular で並べておけば、同じ数のときはその並びが残る
+  return sortWorks(others, "popular")
+    .sort((a, b) => shared(b) - shared(a))
+    .slice(0, max);
+}
+
 // ---- Home(案 A+B ①)----
 
 /** Home の Popular に並べる数(今日の 1 点の横に 2 つ + モザイク 6 つ) */
