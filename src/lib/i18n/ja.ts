@@ -95,6 +95,7 @@ export const ja = {
   },
   work: {
     learnTechniques: "この作品の技法を学ぶ",
+    moreWorks: "ほかの作品",
     loading: "読み込み中…",
     notFound: "この作品は見つかりませんでした。",
     visibility: "公開設定",

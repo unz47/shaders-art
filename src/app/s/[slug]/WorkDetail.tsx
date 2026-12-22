@@ -10,6 +10,7 @@ import { CodeBlock } from "@/components/CodeBlock";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { Header } from "@/components/Header";
 import { ShaderStage } from "@/components/ShaderStage";
+import { ShaderThumbnail } from "@/components/ShaderThumbnail";
 import { HiddenNotice, ReportButton, WorkManageMenu } from "@/components/WorkModeration";
 import { embedSnippet, stageUrlForSource, stageUrlForWork } from "@/lib/stageUrl";
 import { localizedDescription } from "@/lib/workDescription";
@@ -17,7 +18,8 @@ import { useEditorHref } from "@/lib/useEditorHref";
 import { useI18n, useLocalize } from "@/lib/i18n/client";
 import { isPublicWork } from "@/lib/moderation";
 import { findLicense, licenseUrl } from "@/lib/submission";
-import { getWork, type WorkDetail as Work } from "@/lib/works";
+import { getWork, type WorkDetail as Work, type WorkSummary } from "@/lib/works";
+import { worksHref } from "@/lib/worksQuery";
 import type { LessonLink } from "@/lib/learn/localize";
 
 // 仕様: Figma "Shader / Desktop 1440"(node 41:513)。/edit と同じ「左にコード・
@@ -35,11 +37,14 @@ export function WorkDetail({
   slug,
   initial,
   lessons = [],
+  related = [],
 }: {
   slug: string;
   initial: Work | null;
   /** この作品の技法を学べる回(タグから引く。lib/learn/workLessons) */
   lessons?: LessonLink[];
+  /** この作品の次に見てもらう、ほかの作品(lib/worksQuery の relatedWorks) */
+  related?: WorkSummary[];
 }) {
   const [state, setState] = useState<State>(initial ? { status: "found", work: initial } : { status: "loading" });
   const toast = useToast();
@@ -249,19 +254,34 @@ export function WorkDetail({
 
           <div className="flex flex-col gap-2">
             <p className="text-sm text-text-secondary">{localizedDescription(work.description, locale)}</p>
-            <dl className="flex flex-col text-xs">
-              {spec.map(([k, v]) => (
-                <div key={k} className="flex items-baseline gap-3 border-t border-border-subtle py-2">
-                  <dt className="flex-1 tracking-wide text-text-muted">{k}</dt>
-                  <dd className="font-mono text-text-primary">{v}</dd>
-                </div>
-              ))}
-            </dl>
             <div className="flex flex-wrap gap-2">
-              {work.tags.map((t) => (
-                <Badge key={t}>#{t}</Badge>
+              {work.tags.map((tag) => (
+                <Link key={tag} href={worksHref({ sort: "new", q: `#${tag}` })} className="hover:opacity-80">
+                  <Badge>#{tag}</Badge>
+                </Link>
               ))}
             </div>
+            {related.length > 0 && (
+              <nav aria-labelledby="more-works" className="mt-2 flex flex-col gap-2 border-t border-border-subtle pt-3">
+                <h2 id="more-works" className="text-xs tracking-wide text-text-muted">
+                  {t.work.moreWorks}
+                </h2>
+                <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                  {related.map((other) => (
+                    <li key={other.slug}>
+                      <Link href={`/s/${other.slug}/`} className="group flex flex-col gap-1.5">
+                        <div className="relative aspect-[16/10] overflow-hidden rounded-[10px]">
+                          <ShaderThumbnail source={other.source} thumbnail={other.thumbnail} alt="" />
+                        </div>
+                        <span className="truncate text-xs text-text-primary transition-colors group-hover:text-accent-default">
+                          {other.title}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            )}
             {lessons.length > 0 && (
               <nav aria-labelledby="work-lessons" className="mt-2 flex flex-col gap-1 border-t border-border-subtle pt-3">
                 <h2 id="work-lessons" className="text-xs tracking-wide text-text-muted">
@@ -278,6 +298,14 @@ export function WorkDetail({
                 </ul>
               </nav>
             )}
+            <dl className="flex flex-col text-xs">
+              {spec.map(([k, v]) => (
+                <div key={k} className="flex items-baseline gap-3 border-t border-border-subtle py-2">
+                  <dt className="flex-1 tracking-wide text-text-muted">{k}</dt>
+                  <dd className="font-mono text-text-primary">{v}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </div>
       </div>
