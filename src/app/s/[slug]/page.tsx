@@ -4,6 +4,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { isPublicWork } from "@/lib/moderation";
 import { scanAllWorks, toPublicWork } from "@/lib/server/db";
+import { memoFor } from "@/lib/server/memo";
 import { getWorkRow } from "@/lib/server/moderation";
 import { workCardImage } from "@/lib/server/workCards";
 import { pageMetadata } from "@/lib/site";
@@ -60,10 +61,14 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   });
 }
 
+// 作品ページはいちばん外から直接来られるページなので、開くたびに表の全体を読まないよう 60 秒だけ覚えておく。
+// そのあいだに非公開になった作品は、並んでいても開けば「見つかりません」になる
+const readWorks = memoFor(scanAllWorks, 60_000);
+
 /** この作品の次に見てもらう、ほかの作品。読めなければ出さないだけで、作品ページはそのまま出す */
 async function getRelatedWorks(work: Work): Promise<WorkSummary[]> {
   try {
-    return relatedWorks(await scanAllWorks(), work).map(toPublicWork);
+    return relatedWorks(await readWorks(), work).map(toPublicWork);
   } catch (error) {
     console.error("related works", error);
     return [];
