@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, buttonVariants } from "@frost-ui/react/atoms/button";
 import { Slider } from "@frost-ui/react/atoms/slider";
+import { LazyShaderPreview } from "@/components/LazyShaderPreview";
 import { ShaderCodeEditor } from "@/components/ShaderCodeEditor";
-import { ShaderEditorPreview } from "@/components/ShaderEditorPreview";
 import { commit, createHistory, redo, undo } from "@/lib/editHistory";
 import { useI18n, useLocalize } from "@/lib/i18n/client";
 import { useEditorHref } from "@/lib/useEditorHref";
@@ -13,7 +13,7 @@ import { useEditorHref } from "@/lib/useEditorHref";
 // ShaderEditorPreview)を小さくまとめたもの。
 // - 入力が 400ms 止まったらコンパイルし直し、履歴にも 1 段として記録する(/edit と同じ区切り)
 // - 1 回のレッスンに 10 個ほど並ぶので、プレビューは画面の近くにあるときだけ WebGL を作る
-//   (ブラウザが同時に持てる WebGL の数には上限がある。離れたら捨てる)
+//   (components/LazyShaderPreview)
 // - 「/edit で開く」は、コードを URL の # 以降に入れて新しいタブで開く(/edit がそれを読む)
 
 const COMPILE_DELAY_MS = 400;
@@ -65,45 +65,6 @@ export function usePlaygroundCode(initial: string) {
       setResetToken((n) => n + 1);
     },
   };
-}
-
-const noop = () => {};
-
-/** 画面の近くにあるときだけ描くプレビュー(4:3) */
-export function LazyShaderPreview({
-  source,
-  resetToken = 0,
-  attention = 0,
-}: {
-  source: string;
-  resetToken?: number;
-  attention?: number;
-}) {
-  const { t } = useI18n();
-  const rootRef = useRef<HTMLDivElement>(null);
-  const [near, setNear] = useState(false);
-
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    const observer = new IntersectionObserver((entries) => setNear(entries.some((entry) => entry.isIntersecting)), {
-      rootMargin: "300px 0px",
-    });
-    observer.observe(root);
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <div ref={rootRef} className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-950">
-      {near ? (
-        <ShaderEditorPreview source={source} playing attention={attention} resetToken={resetToken} onStats={noop} />
-      ) : (
-        <div className="absolute inset-0 grid place-items-center font-mono text-[11px] tracking-wide text-neutral-500">
-          {t.learn.playground.offscreen}
-        </div>
-      )}
-    </div>
-  );
 }
 
 export function PlaygroundFrame({

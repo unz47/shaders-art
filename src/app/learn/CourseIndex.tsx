@@ -3,7 +3,7 @@
 import Link from "@/components/Link";
 import { buttonVariants } from "@frost-ui/react/atoms/button";
 import { Progress } from "@frost-ui/react/atoms/progress";
-import { ShaderThumbnail } from "@/components/ShaderThumbnail";
+import { LessonCard } from "@/components/learn/LessonCard";
 import { useI18n } from "@/lib/i18n/client";
 import type { CourseOutline } from "@/lib/learn/localize";
 import { useLessonsDone } from "@/lib/learn/progress";
@@ -58,30 +58,7 @@ export function CourseIndex({ course }: { course: CourseOutline }) {
           <ol className="grid grid-cols-1 gap-x-sp-lg gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {part.lessons.map((lesson) => {
               const finished = done?.includes(lesson.slug) ?? false;
-              const body = (
-                <>
-                  <div className="relative aspect-[16/10] overflow-hidden rounded-[10px] bg-bg-raised">
-                    {lesson.ready && lesson.cover && <ShaderThumbnail source={lesson.cover} thumbnail="" alt={lesson.title} />}
-                    {!lesson.ready && (
-                      <span className="absolute inset-0 grid place-items-center text-xs text-text-muted">{t.learn.comingSoon}</span>
-                    )}
-                    {finished && (
-                      <span className="absolute right-2 top-2 rounded-full bg-bg-base/90 px-2 py-0.5 text-xs font-medium text-text-primary backdrop-blur">
-                        ✓ {t.learn.done}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <p className="text-xs tabular-nums text-text-muted">
-                      {t.learn.lessonNumber(lesson.number)} · {t.learn.minutes(lesson.minutes)}
-                    </p>
-                    <h3 className="text-[15px] font-medium text-text-primary transition-colors group-hover:text-accent-default">
-                      {lesson.title}
-                    </h3>
-                    <p className="text-sm leading-6 text-text-secondary">{lesson.summary}</p>
-                  </div>
-                </>
-              );
+              const body = <LessonCard lesson={lesson} finished={finished} />;
               return (
                 <li key={lesson.slug}>
                   {/* まだ本文の無い回は、目次には並べるがリンクにしない */}

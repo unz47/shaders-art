@@ -6,19 +6,24 @@ import { buttonVariants } from "@frost-ui/react/atoms/button";
 import { EmptyState, EmptyStateDescription, EmptyStateTitle } from "@frost-ui/react/molecules/empty-state";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { HomeTweak } from "@/components/HomeTweak";
+import { LessonCard } from "@/components/learn/LessonCard";
 import { TodaysPick } from "@/components/TodaysPick";
 import { WORK_GRID, WorkCard } from "@/components/WorkCard";
 import { WorkTile } from "@/components/WorkTile";
 import { useFavorites } from "@/lib/useFavorites";
 import { useI18n } from "@/lib/i18n/client";
+import type { OutlineLesson } from "@/lib/learn/localize";
 import { ApiError, getHome, type WorkSummary } from "@/lib/works";
-import { worksHref, type HomeSelection } from "@/lib/worksQuery";
+import { HOME_LATEST_COUNT, worksHref, type HomeSelection } from "@/lib/worksQuery";
 
 // 仕様: Figma「Home 一覧の見せ方」案 A+B ①(採用)。運営の「収蔵」はやめ、お気に入りに一本化した。
 //   1 段目: 今日の 1 点(横 3 列 × 縦 2 段・常に再生)と、その横に 2 つ
+//   数字を変えると、絵が変わる: つまみで動かせるコード(components/HomeTweak)
 //   Your favorites: ログイン中の人のお気に入り(1 つ以上あるときだけ)。「すべて見る」は /me/favorites
 //   Popular: お気に入りの多い作品のモザイク(大小のタイル)。「すべて見る」は /works?sort=popular
-//   New: 新しい順のカード 8 つ。「すべて見る」は /works?sort=new
+//   New: 新しい順のカード 8 つ(1 段目に出した作品は除く)。「すべて見る」は /works?sort=new
+//   Learn: 講座の回を 4 つ。「すべて見る」は /learn
 // 作品が少ないうちは、モザイクを大小のない同じ大きさのタイルにする(大小の組み合わせは 6 つで組んである)。
 
 /** モザイクの 6 つの大きさ(広い画面のとき)。1 つ目が縦 2 段、2 つ目が横 2 列、残りは 1 マス */
@@ -78,7 +83,13 @@ function sideWorks(home: HomeSelection<WorkSummary>): WorkSummary[] {
  * initialHome … サーバー(app/page.tsx)で選んでおいた作品。検索エンジンや AI が JavaScript を動かさずに読めるように
  * HTML に入れる。サーバーで読めなかったときは null で、そのときだけブラウザから /api/home を取る
  */
-export function HomePage({ initialHome }: { initialHome: HomeSelection<WorkSummary> | null }) {
+export function HomePage({
+  initialHome,
+  lessons,
+}: {
+  initialHome: HomeSelection<WorkSummary> | null;
+  lessons: OutlineLesson[];
+}) {
   const [home, setHome] = useState<HomeSelection<WorkSummary> | null>(initialHome);
   const [error, setError] = useState<unknown>(null);
   const favorites = useFavorites();
@@ -92,6 +103,10 @@ export function HomePage({ initialHome }: { initialHome: HomeSelection<WorkSumma
   const side = home ? sideWorks(home) : [];
   const sideSlugs = new Set(side.map((work) => work.slug));
   const mosaic = home?.popular.filter((work) => !sideSlugs.has(work.slug)) ?? [];
+  const latest =
+    home?.latest
+      .filter((work) => work.slug !== home.pick?.slug && !sideSlugs.has(work.slug))
+      .slice(0, HOME_LATEST_COUNT) ?? [];
   const myFavorites = favorites.status === "ready" ? favorites.items : [];
 
   return (
@@ -118,7 +133,7 @@ export function HomePage({ initialHome }: { initialHome: HomeSelection<WorkSumma
         </section>
 
         {home === null && error === null && (
-          <div aria-hidden="true" className="h-[536px] animate-pulse rounded-2xl bg-bg-raised" />
+          <div aria-hidden="true" className="h-[456px] animate-pulse rounded-2xl bg-bg-raised" />
         )}
         {error !== null && (
           <EmptyState>
@@ -133,7 +148,7 @@ export function HomePage({ initialHome }: { initialHome: HomeSelection<WorkSumma
         )}
 
         {home?.pick && (
-          <section aria-label={t.home.todaysPick} className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:grid-rows-[260px_260px]">
+          <section aria-label={t.home.todaysPick} className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:grid-rows-[220px_220px]">
             <TodaysPick
               work={home.pick}
               className={`col-span-2 aspect-[4/3] sm:aspect-video lg:row-span-2 lg:aspect-auto ${
@@ -149,6 +164,8 @@ export function HomePage({ initialHome }: { initialHome: HomeSelection<WorkSumma
             ))}
           </section>
         )}
+
+        <HomeTweak />
 
         {home && myFavorites.length > 0 && (
           <section className="flex flex-col gap-5">
@@ -168,16 +185,16 @@ export function HomePage({ initialHome }: { initialHome: HomeSelection<WorkSumma
           </section>
         )}
 
-        {home && home.latest.length > 0 && (
+        {home && latest.length > 0 && (
           <section className="flex flex-col gap-5">
             <SectionHeading title="New" note={t.home.latest(home.total)} href={worksHref({ sort: "new" })} />
             <div className={`${WORK_GRID} lg:grid-cols-4`}>
-              {home.latest.map((work) => (
+              {latest.map((work) => (
                 <WorkCard key={work.slug} work={work} />
               ))}
             </div>
             {/* 見出しの横の「すべて見る」は、下までスクロールした人(特にスマホ)の目に入らないので、一覧の下にも置く */}
-            {home.total > home.latest.length && (
+            {home.total > latest.length && (
               <Link
                 href={worksHref({ sort: "new" })}
                 className={`${buttonVariants({ variant: "secondary" })} self-center max-sm:w-full`}
@@ -187,6 +204,17 @@ export function HomePage({ initialHome }: { initialHome: HomeSelection<WorkSumma
             )}
           </section>
         )}
+
+        <section className="flex flex-col gap-5">
+          <SectionHeading title="Learn" note={t.home.course} href="/learn" />
+          <div className={`${WORK_GRID} lg:grid-cols-4`}>
+            {lessons.map((lesson) => (
+              <Link key={lesson.slug} href={`/learn/${lesson.slug}`} className="group flex flex-col gap-3">
+                <LessonCard lesson={lesson} />
+              </Link>
+            ))}
+          </div>
+        </section>
       </main>
       <Footer />
     </div>

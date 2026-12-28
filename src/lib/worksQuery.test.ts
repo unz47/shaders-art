@@ -203,7 +203,7 @@ describe("pickIndex", () => {
 });
 
 describe("selectHome", () => {
-  it("今日の 1 点はお気に入りの多い作品から選び、Popular からは外す", () => {
+  it("今日の 1 点はお気に入りの多い順に回し、足りない分は新しい作品で埋める。Popular からは外す", () => {
     const all = [
       work("f3", { favoriteCount: 3 }),
       work("f9", { favoriteCount: 9 }),
@@ -213,11 +213,18 @@ describe("selectHome", () => {
     ];
     const now = Date.parse("2026-10-22T03:00:00Z");
     const home = selectHome(all, now);
-    const expected = ["f9", "f3", "f1"][pickIndex(3, now)];
+    const expected = ["f9", "f3", "f1", "n1"][pickIndex(4, now)];
     expect(home.pick?.slug).toBe(expected);
     expect(slugs(home.popular)).toEqual(["f9", "f3", "f1"].filter((s) => s !== expected));
     expect(home.total).toBe(4);
     expect(home.latest[0]?.slug).toBe("n1");
+  });
+
+  it("お気に入りの付いた作品が 1 つだけでも、毎日同じ作品にはならない", () => {
+    const all = [work("liked", { favoriteCount: 1 }), ...Array.from({ length: 10 }, (_, i) => work(`n${i}`))];
+    const picks = new Set(Array.from({ length: PICK_CANDIDATES }, (_, day) => selectHome(all, day * 86_400_000).pick?.slug));
+    expect(picks.size).toBe(PICK_CANDIDATES);
+    expect(picks).toContain("liked");
   });
 
   it("候補はお気に入りの多い上位だけ", () => {

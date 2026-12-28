@@ -133,6 +133,8 @@ export function relatedWorks<T extends Work>(
 export const HOME_POPULAR_COUNT = 8;
 /** Home の New に並べる数(4 列 × 2 段) */
 export const HOME_LATEST_COUNT = 8;
+/** 1 段目に出す数(今日の 1 点と、その横の 2 つ)。New で同じ作品を 2 度並べないよう、この分だけ多く選んでおく */
+export const HOME_TOP_COUNT = 3;
 /** 今日の 1 点を順に出す候補の数(1 週間で一周する) */
 export const PICK_CANDIDATES = 7;
 
@@ -150,14 +152,15 @@ export interface HomeSelection<T> {
   pick: T | null;
   /** 今日の 1 点を除いた、お気に入りの多い作品(1 つ以上お気に入りされたもの) */
   popular: T[];
-  /** 新しい順 */
+  /** 新しい順。今日の 1 点なども含むので、並べるときに 1 段目に出した分を除く */
   latest: T[];
   total: number;
 }
 
 /**
  * Home に出す作品を選ぶ。今日の 1 点は運営が手で選ばなくても入れ替わるよう、お気に入りの多い
- * 作品の上位から 1 日 1 つずつ出す。まだ誰もお気に入りにしていなければ、新しい作品から出す。
+ * 作品の上位から 1 日 1 つずつ出す。お気に入りの付いた作品が足りないうちは、新しい作品で候補を埋める
+ * (埋めないと、お気に入りの付いた作品が 1 つだけのときに毎日それになる)。
  */
 export function selectHome<T extends Work>(all: T[], now: number): HomeSelection<T> {
   const works = all.filter(isPublicWork);
@@ -166,12 +169,12 @@ export function selectHome<T extends Work>(all: T[], now: number): HomeSelection
     works.filter((work) => favorites(work) > 0),
     "popular",
   );
-  const candidates = (popular.length > 0 ? popular : newest).slice(0, PICK_CANDIDATES);
+  const candidates = [...popular, ...newest.filter((work) => favorites(work) === 0)].slice(0, PICK_CANDIDATES);
   const pick = candidates[pickIndex(candidates.length, now)] ?? null;
   return {
     pick,
     popular: popular.filter((work) => work !== pick).slice(0, HOME_POPULAR_COUNT),
-    latest: newest.slice(0, HOME_LATEST_COUNT),
+    latest: newest.slice(0, HOME_LATEST_COUNT + HOME_TOP_COUNT),
     total: works.length,
   };
 }

@@ -51,6 +51,15 @@ export const ja = {
     yourFavorites: (n: number) => `あなたのお気に入り · ${n}`,
     popular: "お気に入りの多い作品",
     latest: (n: number) => `新着 · ${n}`,
+    /** つまみで動かせるコード(components/HomeTweak) */
+    tweak: {
+      title: "数字を変えると、絵が変わる",
+      note: "このコードが、画面の点 1 つずつの色を毎秒 60 回決めています。つまみを動かしてみてください。",
+      params: { petals: "花びらの数", rings: "輪の細かさ", twist: "ねじれ" },
+      openEditor: "このコードの続きを書く",
+      learn: "しくみを学ぶ",
+    },
+    course: "無料・全 30 回",
   },
   works: {
     title: "すべての作品",

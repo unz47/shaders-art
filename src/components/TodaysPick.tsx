@@ -1,34 +1,22 @@
 "use client";
 
 import Link from "@/components/Link";
-import { useSyncExternalStore } from "react";
 import { FavoriteCount } from "@/components/FavoriteButton";
 import { ShaderEditorPreview } from "@/components/ShaderEditorPreview";
 import { useI18n } from "@/lib/i18n/client";
 import { findLicense } from "@/lib/submission";
+import { useReducedMotion } from "@/lib/useReducedMotion";
 import type { WorkSummary } from "@/lib/works";
 
 // 仕様: Figma「Home 一覧の見せ方」案 A+B ① の「今日の 1 点」。
 // Home でいちばん大きく、常に再生する(ほかのタイルは静止画 + ホバー再生)。
 // 端末で「視差効果を減らす」が設定されていたら止めておく。全体が作品ページへのリンク。
 
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
-
-function subscribeReducedMotion(onChange: () => void): () => void {
-  const query = window.matchMedia(REDUCED_MOTION);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
 function noop() {}
 
 export function TodaysPick({ work, className = "" }: { work: WorkSummary; className?: string }) {
   const { t } = useI18n();
-  const reducedMotion = useSyncExternalStore(
-    subscribeReducedMotion,
-    () => window.matchMedia(REDUCED_MOTION).matches,
-    () => false,
-  );
+  const reducedMotion = useReducedMotion();
 
   return (
     <Link href={`/s/${work.slug}/`} className={`group relative block overflow-hidden rounded-2xl bg-black ${className}`}>

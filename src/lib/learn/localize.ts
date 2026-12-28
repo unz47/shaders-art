@@ -49,6 +49,13 @@ export interface LocalizedLesson {
   next: LessonLink | null;
 }
 
+export interface OutlineLesson extends LessonLink {
+  ready: boolean;
+  summary: string;
+  minutes: number;
+  cover: string | null;
+}
+
 export interface CourseOutline {
   total: number;
   minutes: number;
@@ -56,7 +63,7 @@ export interface CourseOutline {
     id: string;
     title: string;
     description: string;
-    lessons: (LessonLink & { ready: boolean; summary: string; minutes: number; cover: string | null })[];
+    lessons: OutlineLesson[];
   }[];
 }
 
@@ -153,6 +160,15 @@ export function localizeCourse(locale: Locale): CourseOutline {
       })),
     })),
   };
+}
+
+/** トップに並べる回。4 部から 1 つずつ、絵を見て「こんなものが作れるのか」と分かる回を選んである */
+export const HOME_LESSONS = ["polar-coordinates", "domain-warping", "raymarching", "fractals"];
+
+export function homeLessons(locale: Locale): OutlineLesson[] {
+  return localizeCourse(locale)
+    .parts.flatMap((part) => part.lessons)
+    .filter((lesson) => HOME_LESSONS.includes(lesson.slug));
 }
 
 /** 目次に出す絵のコード。cover → 最後の課題の見本(エラーを直す課題は除く)→ 最初の playground の順 */
