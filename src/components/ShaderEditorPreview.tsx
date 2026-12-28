@@ -26,6 +26,7 @@ export function ShaderEditorPreview({
   onStats,
   speed = 1,
   measureFrameTime = false,
+  params,
 }: {
   source: string;
   playing: boolean;
@@ -39,6 +40,11 @@ export function ShaderEditorPreview({
    * 測るコマは CPU が GPU を待つので、使わない画面(/stage、トップ、学習のページ)では測らない
    */
   measureFrameTime?: boolean;
+  /**
+   * source の中で宣言した float の uniform に渡す値(名前 → 値)。値だけが変わったときは、コンパイルし直さずに
+   * 次のコマから使う。名前の組は source と一緒にしか変えない
+   */
+  params?: Record<string, number>;
 }) {
   const { t } = useI18n();
   // ログが空のときの文言。描画のエフェクトは source が変わったときだけやり直すので、言語は ref で渡す
@@ -63,6 +69,11 @@ export function ShaderEditorPreview({
   useEffect(() => {
     speedRef.current = speed;
   }, [speed]);
+
+  const paramsRef = useRef(params);
+  useEffect(() => {
+    paramsRef.current = params;
+  }, [params]);
 
   const onStatsRef = useRef(onStats);
   useEffect(() => {
@@ -106,7 +117,11 @@ export function ShaderEditorPreview({
 
     const scene = new THREE.Scene();
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const paramUniforms = Object.fromEntries(
+      Object.entries(paramsRef.current ?? {}).map(([name, value]) => [name, { value }]),
+    );
     const uniforms = {
+      ...paramUniforms,
       time: { value: 0 },
       attention: { value: attentionRef.current },
       resolution: { value: new THREE.Vector2(1, 1) },
@@ -182,6 +197,9 @@ export function ShaderEditorPreview({
         }
         uniforms.time.value = elapsedRef.current;
         uniforms.attention.value = attentionRef.current;
+        for (const [name, uniform] of Object.entries(paramUniforms)) {
+          uniform.value = paramsRef.current?.[name] ?? uniform.value;
+        }
         uniforms.mouse.value.set(mouseRef.current.x, mouseRef.current.y);
 
         fpsAcc += dt;

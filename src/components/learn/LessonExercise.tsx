@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { Button } from "@frost-ui/react/atoms/button";
 import { CodeBlock } from "@/components/CodeBlock";
+import { LazyShaderPreview } from "@/components/LazyShaderPreview";
 import { InlineText } from "@/components/learn/InlineText";
-import { LazyShaderPreview, PlaygroundFrame, usePlaygroundCode } from "@/components/learn/LessonPlayground";
+import { PlaygroundFrame, usePlaygroundCode } from "@/components/learn/LessonPlayground";
 import { useI18n } from "@/lib/i18n/client";
 
 // 学習の課題。お題 → 書き始めのコード(starter)を書き換える → 詰まったらヒントを 1 つずつ → 見本と見比べる。

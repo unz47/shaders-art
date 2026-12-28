@@ -51,6 +51,14 @@ export const en: Dictionary = {
     yourFavorites: (n: number) => `Your favorites · ${n}`,
     popular: "Most favorited",
     latest: (n: number) => `Latest · ${n}`,
+    tweak: {
+      title: "Change a number, change the picture",
+      note: "This code runs for every pixel, 60 times a second. Drag a slider and watch both.",
+      params: { petals: "Petals", rings: "Rings", twist: "Twist" },
+      openEditor: "Keep editing this code",
+      learn: "How this works",
+    },
+    course: "30 free lessons",
   },
   works: {
     title: "All works",
