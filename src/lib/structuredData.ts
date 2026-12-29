@@ -11,6 +11,7 @@ import type { Work } from "@/lib/works";
 //   /learn   … Course(無料・オンライン・初心者向け)と、30 回分の LearningResource
 //   各回     … LearningResource(Course の一部)とパンくず
 //   作品     … SoftwareSourceCode(GLSL)とパンくず
+//   /genuary … CollectionPage と、31 日ぶんの出発点の ItemList
 //   /works   … CollectionPage と、そのページに並ぶ作品の ItemList(検索結果のページには付けない)
 
 const CONTEXT = "https://schema.org";
@@ -127,6 +128,39 @@ export function workData(locale: Locale, work: Pick<Work, "slug" | "title" | "au
       breadcrumbs([
         { name: SITE_NAME, url: absoluteUrl(locale, "/") },
         { name: work.title, url },
+      ]),
+    ],
+  };
+}
+
+/** Genuary のページ(/genuary)。31 日ぶんの出発点を、順番つきの一覧(ItemList)として渡す */
+export function genuaryData(locale: Locale, t: Dictionary, days: { day: number; title: string }[]) {
+  const url = absoluteUrl(locale, "/genuary");
+  return {
+    "@context": CONTEXT,
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        name: t.genuary.metaTitle,
+        description: t.genuary.description,
+        url,
+        inLanguage: locale,
+        isAccessibleForFree: true,
+        isPartOf: { "@type": "WebSite", name: SITE_NAME, url: absoluteUrl(locale, "/") },
+        mainEntity: {
+          "@type": "ItemList",
+          numberOfItems: days.length,
+          itemListElement: days.map(({ day, title }) => ({
+            "@type": "ListItem",
+            position: day,
+            url: `${url}#day-${day}`,
+            name: title,
+          })),
+        },
+      },
+      breadcrumbs([
+        { name: SITE_NAME, url: absoluteUrl(locale, "/") },
+        { name: "Genuary 2027", url },
       ]),
     ],
   };

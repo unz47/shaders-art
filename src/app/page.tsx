@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/JsonLd";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
+import { isGenuarySeason } from "@/lib/genuary/season";
 import { homeLessons } from "@/lib/learn/localize";
 import { scanAllWorks, toPublicWork } from "@/lib/server/db";
 import { pageMetadata } from "@/lib/site";
@@ -22,7 +23,7 @@ export default async function Home() {
   return (
     <>
       <JsonLd data={websiteData(locale, t)} />
-      <HomePage initialHome={await readHome()} lessons={homeLessons(locale)} />
+      <HomePage initialHome={await readHome()} lessons={homeLessons(locale)} genuary={isGenuarySeason()} />
     </>
   );
 }
