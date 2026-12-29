@@ -18,6 +18,7 @@ import { ApiError, getHome, type WorkSummary } from "@/lib/works";
 import { HOME_LATEST_COUNT, worksHref, type HomeSelection } from "@/lib/worksQuery";
 
 // 仕様: Figma「Home 一覧の見せ方」案 A+B ①(採用)。運営の「収蔵」はやめ、お気に入りに一本化した。
+//   Genuary の時期(12/20〜1/31)だけ、/genuary への帯
 //   1 段目: 今日の 1 点(横 3 列 × 縦 2 段・常に再生)と、その横に 2 つ
 //   数字を変えると、絵が変わる: つまみで動かせるコード(components/HomeTweak)
 //   Your favorites: ログイン中の人のお気に入り(1 つ以上あるときだけ)。「すべて見る」は /me/favorites
@@ -86,9 +87,12 @@ function sideWorks(home: HomeSelection<WorkSummary>): WorkSummary[] {
 export function HomePage({
   initialHome,
   lessons,
+  genuary,
 }: {
   initialHome: HomeSelection<WorkSummary> | null;
   lessons: OutlineLesson[];
+  /** Genuary の時期か。その間だけ、/genuary への帯を出す */
+  genuary: boolean;
 }) {
   const [home, setHome] = useState<HomeSelection<WorkSummary> | null>(initialHome);
   const [error, setError] = useState<unknown>(null);
@@ -131,6 +135,21 @@ export function HomePage({
             </Link>
           </div>
         </section>
+
+        {genuary && (
+          <Link
+            href="/genuary"
+            className="group -mb-4 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 rounded-xl border border-border-subtle bg-bg-raised px-4 py-3 transition-colors hover:border-accent-default sm:-mb-6"
+          >
+            <span className="text-sm font-medium text-text-primary">{t.genuary.banner}</span>
+            <span className="text-sm text-text-secondary">
+              {t.genuary.bannerText}{" "}
+              <span aria-hidden="true" className="inline-block transition-transform group-hover:translate-x-0.5">
+                →
+              </span>
+            </span>
+          </Link>
+        )}
 
         {home === null && error === null && (
           <div aria-hidden="true" className="h-[456px] animate-pulse rounded-2xl bg-bg-raised" />

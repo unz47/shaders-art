@@ -1,4 +1,4 @@
-import { type Locale } from "@/lib/i18n";
+import { dictionaryFor, type Locale } from "@/lib/i18n";
 import { plainText } from "@/lib/learn/describe";
 import { localizeCourse } from "@/lib/learn/localize";
 import { absoluteUrl, SITE_NAME } from "@/lib/site";
@@ -25,6 +25,7 @@ function courseSection(locale: Locale): string {
 export function GET() {
   const en = localizeCourse("en");
   const hours = Math.round(en.minutes / 60);
+  const enGenuary = dictionaryFor("en").genuary;
   const body = `# ${SITE_NAME}
 
 > ${SITE_NAME} is a gallery of GLSL fragment shaders that run live in the browser, with an editor for writing and publishing your own, and a free ${en.total}-lesson course (about ${hours} hours) that teaches shader programming from zero. No programming experience is needed, and viewing and learning need no sign-in. The site is in English and Japanese; Japanese pages live under /ja.
@@ -42,6 +43,7 @@ ${courseSection("en")}
 - [Gallery](${absoluteUrl("en", "/")}): today's pick, the most favorited works, and the newest works
 - [All works](${absoluteUrl("en", "/works")}): every published work; sort by newest, most favorited, or shortest code, and search by title, author, tag, or description
 - [Editor](${absoluteUrl("en", "/edit")}): write a shader, watch it run as you type, check its size and speed, and publish it
+- [${enGenuary.metaTitle}](${absoluteUrl("en", "/genuary")}): ${enGenuary.description}
 
 ## 日本語: シェーダーを 0 から学ぶ(無料の講座)
 
