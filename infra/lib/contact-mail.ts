@@ -59,7 +59,7 @@ export class ContactMail extends Construct {
     });
 
     const forwarder = new LambdaFunction(this, "Forwarder", {
-      runtime: Runtime.NODEJS_22_X,
+      runtime: Runtime.NODEJS_24_X,
       handler: "index.handler",
       code: Code.fromAsset(path.join(path.dirname(fileURLToPath(import.meta.url)), "../lambda/contact-mail-forward")),
       timeout: Duration.seconds(30),

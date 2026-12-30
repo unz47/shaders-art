@@ -1,9 +1,13 @@
 #!/usr/bin/env node
-import { App } from "aws-cdk-lib";
+import { App, Aspects } from "aws-cdk-lib";
+import { UpgradeNode22Runtime } from "../lib/node-runtime.ts";
 import { ShadersArtStack } from "../lib/shaders-art-stack.ts";
 import { WafStack } from "../lib/waf-stack.ts";
 
 const app = new App();
+
+// cdk-nextjs-standalone が作る Lambda も含めて、Node.js 24 で動かす(理由は lib/node-runtime.ts)
+Aspects.of(app).add(new UpgradeNode22Runtime());
 
 // 独自ドメイン(cdk.json の context "domainName"、例: shaders.art)。空ならドメインを当てず、
 // CloudFront のドメイン(dxxxx.cloudfront.net)のまま配信する。README の「独自ドメイン」を参照
