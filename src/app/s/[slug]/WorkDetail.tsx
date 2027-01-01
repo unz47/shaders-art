@@ -258,8 +258,10 @@ export function WorkDetail({
           <div className="flex flex-col gap-2">
             <p className="text-sm text-text-secondary">{localizedDescription(work.description, locale)}</p>
             <div className="flex flex-wrap gap-2">
+              {/* 先読みしない。タグのリンク先は ?q= だけが違う同じページなので、まとめて先読みすると、
+                  開いたときに別のタグの題名がタブに出る(作品ページから検索したときも) */}
               {work.tags.map((tag) => (
-                <Link key={tag} href={worksHref({ sort: "new", q: `#${tag}` })} className="hover:opacity-80">
+                <Link key={tag} href={worksHref({ sort: "new", q: `#${tag}` })} prefetch={false} className="hover:opacity-80">
                   <Badge>#{tag}</Badge>
                 </Link>
               ))}

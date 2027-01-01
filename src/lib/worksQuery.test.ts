@@ -5,6 +5,7 @@ import {
   matchesQuery,
   parsePage,
   parseQuery,
+  queryForApi,
   parseSort,
   PICK_CANDIDATES,
   pickIndex,
@@ -60,12 +61,10 @@ describe("parseSort / parsePage / worksHref", () => {
     expect(worksHref({ sort: "short", page: 2, q: "" })).toBe("/works?sort=short&page=2");
   });
 
-  it("# と & は、本番の入口で消えないよう URL の中だけ全角にし、読むときに戻す", () => {
-    const href = worksHref({ sort: "new", q: "#noise a&b" });
-    expect(href).not.toMatch(/%23|%26/);
-    const q = parseQuery(new URL(href, "https://example.com").searchParams.get("q"));
-    expect(q).toBe("#noise a&b");
-    expect(worksHref({ sort: "new", q })).toBe(href);
+  it("# と & は、API に渡すときだけ全角にし、読むときに戻す", () => {
+    expect(queryForApi("#noise a&b")).toBe("＃noise a＆b");
+    expect(parseQuery(queryForApi("#noise a&b"))).toBe("#noise a&b");
+    expect(worksHref({ sort: "new", q: "#noise" })).toBe("/works?sort=new&q=%23noise");
   });
 });
 
