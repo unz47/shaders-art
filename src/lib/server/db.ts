@@ -1,5 +1,6 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
+import { withReleaseDate } from "../releases";
 import type { Work } from "@/lib/works";
 
 // Route Handler 間で 1 つのクライアントを使い回す(Lambda のインスタンス内で再利用される)
@@ -46,5 +47,5 @@ export function isWorkItem(item: Record<string, unknown>): boolean {
 
 /** 作品を全部読む(並び替えとページ分けは lib/worksQuery) */
 export async function scanAllWorks(): Promise<Work[]> {
-  return (await scanAllItems()).filter(isWorkItem) as unknown as Work[];
+  return (await scanAllItems()).filter(isWorkItem).map(withReleaseDate) as unknown as Work[];
 }

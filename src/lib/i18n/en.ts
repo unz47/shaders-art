@@ -11,6 +11,8 @@ export const en: Dictionary = {
     seeAll: "See all →",
     viewWork: "View work →",
     private: "Private",
+    /** 公開の日時を決めてあって、まだ作者と運営にしか見えない作品(lib/releases) */
+    scheduled: "Scheduled",
     count: (n: number) => (n === 1 ? "1 item" : `${n} items`),
   },
   header: {

@@ -1,7 +1,8 @@
 import { TransactionCanceledException } from "@aws-sdk/client-dynamodb";
 import { GetCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
-import { isPublicWork } from "@/lib/moderation";
 import type { Work } from "@/lib/works";
+import { isPublicWork } from "../moderation";
+import { isBeforeRelease } from "../releases";
 import { db, isWorkItem, scanAllItems, tableName } from "./db";
 
 // お気に入り。作品と同じ表に、キーを `favorite#<ユーザー ID>#<作品の slug>` にした行として入れる
@@ -30,9 +31,20 @@ function isFavoriteRow(item: Record<string, unknown>): item is Record<string, un
 /** 作品が無い・その人には見えない(他人の非公開作品)ときは null */
 export type FavoriteResult = { favorited: boolean; favoriteCount: number } | null;
 
-// お気に入りにできる作品: 作品の行で、公開(運営・通報で非公開にされていない)か、その人自身の作品
-const VISIBLE_WORK =
-  "attribute_exists(slug) AND attribute_not_exists(kind) AND (((attribute_not_exists(visibility) OR visibility = :public) AND attribute_not_exists(hiddenBy)) OR authorId = :me)";
+const IS_WORK = "attribute_exists(slug) AND attribute_not_exists(kind)";
+
+/**
+ * お気に入りにできる作品の条件: 作品の行で、公開(運営・通報で非公開にされていない)か、その人自身の作品。
+ * 公開の日時より前の作品(lib/releases)は、表では公開になっていても、その人自身の作品だけ。
+ * DynamoDB は式で使わない値を渡すとエラーにするので、値も条件ごとに作る
+ */
+export function visibleWork(userId: string, slug: string): { condition: string; values: Record<string, string> } {
+  if (isBeforeRelease(slug)) return { condition: `${IS_WORK} AND authorId = :me`, values: { ":me": userId } };
+  return {
+    condition: `${IS_WORK} AND (((attribute_not_exists(visibility) OR visibility = :public) AND attribute_not_exists(hiddenBy)) OR authorId = :me)`,
+    values: { ":public": "public", ":me": userId },
+  };
+}
 
 async function favoriteCountOf(slug: string): Promise<number> {
   const { Item } = await db.send(
@@ -47,6 +59,7 @@ function cancelReasons(error: unknown): (string | undefined)[] | null {
 }
 
 export async function addFavorite(userId: string, slug: string): Promise<FavoriteResult> {
+  const visible = visibleWork(userId, slug);
   try {
     await db.send(
       new TransactWriteCommand({
@@ -69,8 +82,8 @@ export async function addFavorite(userId: string, slug: string): Promise<Favorit
               TableName: tableName(),
               Key: { slug },
               UpdateExpression: "ADD favoriteCount :one",
-              ConditionExpression: VISIBLE_WORK,
-              ExpressionAttributeValues: { ":one": 1, ":public": "public", ":me": userId },
+              ConditionExpression: visible.condition,
+              ExpressionAttributeValues: { ":one": 1, ...visible.values },
             },
           },
         ],

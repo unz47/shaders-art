@@ -17,6 +17,7 @@ import { localizedDescription } from "@/lib/workDescription";
 import { useEditorHref } from "@/lib/useEditorHref";
 import { useI18n, useLocalize } from "@/lib/i18n/client";
 import { isPublicWork } from "@/lib/moderation";
+import { isBeforeRelease } from "@/lib/releases";
 import { findLicense, licenseUrl } from "@/lib/submission";
 import { getWork, type WorkDetail as Work, type WorkSummary } from "@/lib/works";
 import { worksHref } from "@/lib/worksQuery";
@@ -128,7 +129,9 @@ export function WorkDetail({
           ? t.moderation.hiddenNotice
           : work.visibility === "private"
             ? t.common.private
-            : t.work.public,
+            : isBeforeRelease(work.slug)
+              ? t.common.scheduled
+              : t.work.public,
     ],
     ["Size", `${work.bytes} B`],
     [

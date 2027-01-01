@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import queue from "../../../scripts/x-weekly/queue.json";
+import { RELEASES } from "../releases";
 import manifest from "./workCards.json";
 import { WORK_CARD_SIZE, workCardFile } from "./workCardSpec";
 
@@ -31,8 +32,9 @@ describe("作品ごとのカード(public/cards と workCards.json)", () => {
     expect(files).toEqual(slugs.map((slug) => path.basename(workCardFile(slug))).sort());
   });
 
-  it("カードがあるのは、運営が中身を確かめた作品(queue.json)だけ", () => {
-    expect(slugs.filter((slug) => !queue.includes(slug))).toEqual([]);
+  it("カードがあるのは、運営が中身を確かめた作品(queue.json)と、公開の日時を決めた運営の作品(lib/releases)だけ", () => {
+    const allowed = new Set([...queue, ...Object.keys(RELEASES)]);
+    expect(slugs.filter((slug) => !allowed.has(slug))).toEqual([]);
   });
 
   it("どの画像も 1200×630 の JPEG で、500KB に収まる", () => {

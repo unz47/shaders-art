@@ -6,6 +6,7 @@ import { FavoriteButton, FavoriteCount } from "@/components/FavoriteButton";
 import { ShaderThumbnail } from "@/components/ShaderThumbnail";
 import { useI18n } from "@/lib/i18n/client";
 import { formatRelativeTime } from "@/lib/relativeTime";
+import { isBeforeRelease } from "@/lib/releases";
 import { useNow } from "@/lib/useNow";
 import type { WorkSummary } from "@/lib/works";
 
@@ -36,7 +37,12 @@ export function WorkCard({ work }: { work: WorkSummary }) {
             <h2 className="min-w-0 flex-1 truncate text-sm font-medium text-text-primary transition-colors group-hover:text-accent-default">
               {work.title}
             </h2>
-            {work.visibility === "private" && <Badge>{t.common.private}</Badge>}
+            {work.visibility === "private" ? (
+              <Badge>{t.common.private}</Badge>
+            ) : (
+              // ほかの人の一覧には出ないので、見えるのは作者の「自分の作品」だけ
+              isBeforeRelease(work.slug) && <Badge>{t.common.scheduled}</Badge>
+            )}
             <span className="font-mono text-xs text-text-muted">{work.bytes} B</span>
           </div>
           <div className="flex items-baseline gap-sp-sm text-xs">
