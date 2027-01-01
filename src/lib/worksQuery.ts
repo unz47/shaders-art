@@ -27,11 +27,11 @@ export function parsePage(value: string | null | undefined): number {
 export const SEARCH_QUERY_MAX = 100;
 
 /**
- * 検索語を URL に載せる形にする。本番の入口(OpenNext)は、URL の %23(#)と %26(&)を元の文字に戻したまま
- * Next.js に渡すので、その後ろが消える(「#noise」は検索語なしになり、全部の作品が並ぶ)。手元の next start では起きない。
- * 全角の ＃ ＆ はそのまま届くので、URL の中だけ全角にして、parseQuery で戻す
+ * 検索語を /api/works に渡す形にする。本番の Route Handler では、URL の %23(#)と %26(&)から後ろが
+ * request.nextUrl.searchParams に入らない(「#noise」が検索語なしになる)。手元の next start と、ページ(/works)の
+ * searchParams では起きない。全角の ＃ ＆ はそのまま届くので、全角にして渡し、parseQuery で戻す
  */
-export function queryForUrl(q: string): string {
+export function queryForApi(q: string): string {
   return q.replace(/#/g, "＃").replace(/&/g, "＆");
 }
 
@@ -42,7 +42,7 @@ export function parseQuery(value: string | null | undefined): string {
 export function worksHref({ sort, page = 1, q = "" }: { sort: WorksSort; page?: number; q?: string }): string {
   const params = new URLSearchParams({ sort });
   if (page > 1) params.set("page", String(page));
-  if (q) params.set("q", queryForUrl(q));
+  if (q) params.set("q", q);
   return `/works?${params}`;
 }
 
