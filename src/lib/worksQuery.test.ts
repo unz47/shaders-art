@@ -59,6 +59,14 @@ describe("parseSort / parsePage / worksHref", () => {
     expect(worksHref({ sort: "new", q: "夕焼け リング" })).toBe("/works?sort=new&q=%E5%A4%95%E7%84%BC%E3%81%91+%E3%83%AA%E3%83%B3%E3%82%B0");
     expect(worksHref({ sort: "short", page: 2, q: "" })).toBe("/works?sort=short&page=2");
   });
+
+  it("# と & は、本番の入口で消えないよう URL の中だけ全角にし、読むときに戻す", () => {
+    const href = worksHref({ sort: "new", q: "#noise a&b" });
+    expect(href).not.toMatch(/%23|%26/);
+    const q = parseQuery(new URL(href, "https://example.com").searchParams.get("q"));
+    expect(q).toBe("#noise a&b");
+    expect(worksHref({ sort: "new", q })).toBe(href);
+  });
 });
 
 describe("matchesQuery", () => {

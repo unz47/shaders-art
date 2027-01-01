@@ -1,7 +1,7 @@
 import type { ReportedWork, ReportReason } from "@/lib/moderation";
 import type { MockWork } from "@/mocks/works/data";
 import type { SubmissionInput } from "@/lib/submission";
-import type { HomeSelection, WorksPage, WorksSort } from "@/lib/worksQuery";
+import { queryForUrl, type HomeSelection, type WorksPage, type WorksSort } from "@/lib/worksQuery";
 
 // 既定は同じアプリの Route Handler(/api)。本番も CDK がビルド時に "/api" を渡す。
 // モックに戻したいときは NEXT_PUBLIC_API_MOCK=1 pnpm dev で上書きする。
@@ -31,7 +31,7 @@ export async function getWorks({
   q?: string;
 }): Promise<WorksPage<WorkSummary>> {
   const params = new URLSearchParams({ sort, page: String(page) });
-  if (q) params.set("q", q);
+  if (q) params.set("q", queryForUrl(q));
   const res = await fetch(`${BASE}/works?${params}`);
   if (!res.ok) throw new ApiError(res.status);
   return (await res.json()) as WorksPage<WorkSummary>;
