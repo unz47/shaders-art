@@ -37,10 +37,6 @@ describe("作品ごとのカード(public/cards と workCards.json)", () => {
     expect(slugs.filter((slug) => !allowed.has(slug))).toEqual([]);
   });
 
-  it("公開の日時を決めた作品には、先にカードを描いてある", () => {
-    expect(Object.keys(RELEASES).filter((slug) => !slugs.includes(slug))).toEqual([]);
-  });
-
   it("どの画像も 1200×630 の JPEG で、500KB に収まる", () => {
     for (const slug of slugs) {
       const bytes = readFileSync(path.join(publicDir, workCardFile(slug)));

@@ -1,7 +1,7 @@
 import { ConditionalCheckFailedException, TransactionCanceledException } from "@aws-sdk/client-dynamodb";
 import { BatchWriteCommand, DeleteCommand, GetCommand, TransactWriteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
-import { autoHideThreshold, type ReportedWork, type ReportInput, type ReportReason } from "@/lib/moderation";
-import { withReleaseDate } from "@/lib/releases";
+import { autoHideThreshold, type ReportedWork, type ReportInput, type ReportReason } from "../moderation";
+import { isBeforeRelease, withReleaseDate } from "../releases";
 import type { WorkVisibility } from "@/lib/submission";
 import { db, isWorkItem, scanAllItems, tableName } from "./db";
 
@@ -64,6 +64,8 @@ export async function addReport(userId: string, slug: string, input: ReportInput
   const work = await getWorkRow(slug);
   if (!work) return "not-found";
   if (work.authorId === userId) return "own";
+  // 公開の日時より前の作品は、ほかの人には無いのと同じ
+  if (isBeforeRelease(slug)) return "not-found";
 
   try {
     await db.send(
