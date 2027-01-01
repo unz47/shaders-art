@@ -1,6 +1,7 @@
 import { ConditionalCheckFailedException, TransactionCanceledException } from "@aws-sdk/client-dynamodb";
 import { BatchWriteCommand, DeleteCommand, GetCommand, TransactWriteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { autoHideThreshold, type ReportedWork, type ReportInput, type ReportReason } from "@/lib/moderation";
+import { withReleaseDate } from "@/lib/releases";
 import type { WorkVisibility } from "@/lib/submission";
 import { db, isWorkItem, scanAllItems, tableName } from "./db";
 
@@ -37,7 +38,7 @@ type WorkRow = Record<string, unknown> & { slug: string; authorId?: string; visi
  */
 export async function getWorkRow(slug: string, { consistent = true }: { consistent?: boolean } = {}): Promise<WorkRow | null> {
   const { Item } = await db.send(new GetCommand({ TableName: tableName(), Key: { slug }, ConsistentRead: consistent }));
-  return Item && isWorkItem(Item) ? (Item as WorkRow) : null;
+  return Item && isWorkItem(Item) ? withReleaseDate(Item as WorkRow) : null;
 }
 
 export async function hasReported(userId: string, slug: string): Promise<boolean> {

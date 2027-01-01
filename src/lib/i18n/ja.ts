@@ -10,6 +10,7 @@ export const ja = {
     seeAll: "すべて見る →",
     viewWork: "作品を見る →",
     private: "非公開",
+    scheduled: "公開予定",
     count: (n: number) => `${n} 件`,
   },
   header: {

@@ -1,6 +1,8 @@
 // 作品の通報と非公開(運営・通報による)の決まりごと。ブラウザとサーバーの両方から使うので、
 // ここには DB を触らない純粋な関数だけを置く(DB は lib/server/moderation)。
 
+import { isBeforeRelease } from "./releases";
+
 /** 通報の理由。並びは通報の画面に出す順 */
 export const REPORT_REASONS = ["spam", "rights", "offensive", "heavy", "other"] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
@@ -42,10 +44,16 @@ export function validateReport(raw: unknown): ReportInput | null {
 
 /**
  * ほかの人に見せてよい作品か。visibility が無い既存作品は公開扱い。
- * 運営か通報で非公開になった作品(hiddenBy あり)は、作者が公開にしていても見せない。
+ * 運営か通報で非公開になった作品(hiddenBy あり)と、公開の日時を決めてあってまだその時刻になっていない作品
+ * (lib/releases)は、作者が公開にしていても見せない。
+ * works.filter(isPublicWork) の形でも使うので、2 番目の引数は足さない(添字が入ってしまう)。
  */
-export function isPublicWork(work: { visibility?: string; hiddenBy?: string }): boolean {
-  return (work.visibility === undefined || work.visibility === "public") && work.hiddenBy === undefined;
+export function isPublicWork(work: { slug?: string; visibility?: string; hiddenBy?: string }): boolean {
+  return (
+    (work.visibility === undefined || work.visibility === "public") &&
+    work.hiddenBy === undefined &&
+    !isBeforeRelease(work.slug)
+  );
 }
 
 /** 別々の人からの通報がこの数に達したら、運営が見るまで自動で非公開にする。既定は 3 */
